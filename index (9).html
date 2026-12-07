@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#2f5bd8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Moje wydatki</title>
+<style>
+:root{--bg:#f3f4f8;--card:#fff;--tx:#16181d;--tx2:#5d6270;--tx3:#9196a3;--bd:#e3e5ec;--ac:#2f5bd8;--acbg:#e8eefc;--red:#d23a3a;--grn:#1f8a4c;--chip:#f0f1f5}
+@media (prefers-color-scheme:dark){:root{--bg:#121318;--card:#1c1e25;--tx:#eceef3;--tx2:#a5a9b5;--tx3:#6e7380;--bd:#2c2f39;--ac:#7c9bff;--acbg:#232c47;--red:#ff7676;--grn:#5ed08f;--chip:#262933}}
+html,body{overscroll-behavior-y:contain}
+#ptr{position:fixed;left:50%;top:-50px;transform:translateX(-50%);background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:8px 14px;font-size:13px;z-index:15;transition:top .15s}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,button,input,select,label,.tx,.chip{touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;cursor:pointer}
+button:active{transform:scale(.98)}
+input,select{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;width:100%}
+.wrap{max-width:520px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 14px 12px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px;border:1px solid var(--bd)}
+.muted{color:var(--tx2);font-size:13px}.faint{color:var(--tx3);font-size:12px}
+.big{font-size:28px;font-weight:600;letter-spacing:-.5px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.primary{background:var(--ac);color:#fff;border:none;font-weight:600}
+.neg{color:var(--red)}.pos{color:var(--grn)}
+.tx{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--bd);cursor:pointer}
+.tx:first-child{border-top:none}
+.ic{width:38px;height:38px;border-radius:50%;background:var(--chip);display:flex;align-items:center;justify-content:center;font-size:18px;flex:none;position:relative}
+.who{position:absolute;right:-3px;bottom:-3px;background:var(--ac);color:#fff;font-size:9px;font-weight:700;border-radius:8px;padding:1px 4px}
+.grow{flex:1;min-width:0}.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amt{font-weight:600;white-space:nowrap}
+.day{font-weight:600;margin:16px 4px 6px;display:flex;justify-content:space-between}
+.bar{height:8px;border-radius:4px;background:var(--chip);overflow:hidden;margin-top:6px}.bar>i{display:block;height:100%;border-radius:4px}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);display:flex;justify-content:space-around;padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+.nav button{border:none;background:none;display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--tx2);padding:4px 10px}
+.nav button b{font-size:20px;font-weight:400}.nav button.on{color:var(--ac)}
+.month{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.month button{border:none;background:none;font-size:22px;padding:4px 12px}
+.month h1{font-size:18px;margin:0;font-weight:600}
+.sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet{background:var(--card);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{border-radius:20px;padding:7px 11px;font-size:13px;background:var(--chip);border:1px solid transparent}
+.chip.on{background:var(--acbg);border-color:var(--ac);color:var(--ac)}
+.amtin{font-size:32px;font-weight:600;text-align:center;border:none;border-bottom:2px solid var(--bd);border-radius:0;background:transparent}
+.seg{display:flex;background:var(--chip);border-radius:12px;padding:3px;margin-bottom:10px}
+.seg button{flex:1;border:none;background:none;padding:8px;border-radius:10px}
+.seg button.on{background:var(--card);font-weight:600}
+.banner{background:var(--acbg);color:var(--ac);border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.undo{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:6px 6px 6px 16px;border-radius:12px;font-size:14px;z-index:21;display:flex;align-items:center;gap:12px;max-width:92%}.undo button{background:none;border:none;color:#8fb0ff;font-weight:700;padding:8px 10px}
+.toast.warn{background:#b45309;color:#fff}.toast.bad{background:#b91c1c;color:#fff}
+.toast{pointer-events:none;position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:90%}
+.imp{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--bd)}
+.imp input[type=checkbox]{width:22px;height:22px;flex:none}
+.imp select,.imp input[type=date]{padding:4px 6px;font-size:12px;width:auto;max-width:130px}
+.dupe{opacity:.5}
+h2{font-size:16px;margin:0 0 10px}
+.small{font-size:13px;padding:7px 10px}
+.del{color:var(--red)}
+.lock{max-width:380px;margin:12vh auto 0;padding:0 20px;text-align:center}
+.lock input{text-align:center;font-size:18px;margin-top:10px}
+.lock button{width:100%;margin-top:12px;height:50px}
+.sync{font-size:11px;color:var(--tx3);text-align:center;margin-top:4px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<nav class="nav" id="nav" hidden></nav>
+<input type="file" id="file" accept="image/*" multiple hidden>
+<input type="file" id="rfile" accept="image/*" hidden>
+<input type="file" id="kfile" accept=".json,application/json" hidden>
+<div id="layer"></div>
+<script>
+/* ===== stałe ===== */
+const DEF_CATS=[
+{id:'praca',n:'Jedzenie praca',e:'🍱',c:'#e8833a'},{id:'spoz',n:'Spożywcze',e:'🛒',c:'#2f9e6a'},
+{id:'miasto',n:'Na mieście',e:'🍔',c:'#d6455d'},{id:'kredyt',n:'Kredyty i raty',e:'🏦',c:'#5b5bd6'},
+{id:'rach',n:'Rachunki',e:'💡',c:'#2f7fd8'},{id:'auto',n:'Auto i paliwo',e:'⛽',c:'#6b7280'},
+{id:'ubr',n:'Ubrania',e:'👕',c:'#b04fc9'},{id:'dom',n:'Dom i ogród',e:'🪴',c:'#3fa34d'},
+{id:'drog',n:'Drogeria',e:'🧴',c:'#d1679b'},{id:'rozr',n:'Rozrywka',e:'🎉',c:'#e0a520'},
+{id:'prez',n:'Prezenty',e:'🎁',c:'#c2410c'},{id:'inne',n:'Inne',e:'📦',c:'#8a8f9c'},
+{id:'wplyw',n:'Wpływ',e:'💰',c:'#1f8a4c',inc:1},{id:'zwrot',n:'Zwrot / przelew',e:'↩️',c:'#3aa17e',inc:1},{id:'dodatek',n:'DODATEK DO PODSTAWY',e:'🐷',c:'#0e9aa7',inc:1}];
+const PROTECTED=['inne','wplyw','dodatek'];
+let CATS=DEF_CATS,CAT={};
+const NOCAT={id:'',n:'Bez kategorii',e:'❔',c:'#9aa0ab'};
+const catOf=id=>CAT[id]||(id?CAT.inne||NOCAT:NOCAT);
+const KEYW=[['głodny','praca'],['glodny','praca'],['niedźwiedź','praca'],['jedzenie praca','praca'],['biedronka','spoz'],['lidl','spoz'],['merkus','spoz'],['żabka','spoz'],['zabka','spoz'],['kaufland','spoz'],['auchan','spoz'],['dino','spoz'],['netto','spoz'],['stokrotka','spoz'],['kfc','miasto'],['mcdonald','miasto'],['pizza','miasto'],['burger','miasto'],['pyszne','miasto'],['kredyt','kredyt'],['rata','kredyt'],['raty','kredyt'],['energa','rach'],['play','rach'],['gmina','rach'],['ubezpieczenie','rach'],['polecenie zapłaty','rach'],['pz wewn','rach'],['orlen','auto'],['circle k','auto'],['shell','auto'],[' bp ','auto'],['moya','auto'],['paliwo','auto'],['parking','auto'],['reserved','ubr'],['ccc','ubr'],['sinsay','ubr'],['h&m','ubr'],['zalando','ubr'],['rossmann','drog'],['hebe','drog'],['action','dom'],['jysk','dom'],['castorama','dom'],['leroy','dom'],['obi','dom'],['ikea','dom'],['rośliny','dom'],['supernak','rozr'],['gokart','rozr'],['kino','rozr'],['prezent','prez']];
+/* produkty z paragonu → kategoria (pozostałe idą do kategorii sklepu) */
+const ITEM_KEYW=[['szampon','drog'],['pasta do z','drog'],['szczotecz','drog'],['mydło','drog'],['mydlo','drog'],['dezodor','drog'],['antyperspir','drog'],['żel pod','drog'],['zel pod','drog'],['papier toal','drog'],['ręcznik pap','drog'],['recznik pap','drog'],['chusteczki','drog'],['pieluch','drog'],['podpaski','drog'],['krem','drog'],['proszek','dom'],['płyn do','dom'],['plyn do','dom'],['kapsułki','dom'],['kapsulki','dom'],['domestos','dom'],['worki','dom'],['folia','dom'],['zmywak','dom'],['gąbk','dom'],['żarówk','dom'],['zarowk','dom'],['bateri','dom'],['świec','dom'],['ziemia','dom'],['nawóz','dom'],['kwiat','dom'],['karma','dom'],['żwirek','dom']];
+const DEF_CFG={k:'cfg',budget:0,budgets:{},projects:[],rules:{},irules:{},recurring:[],cats:null,users:[],shortcuts:[{n:'Jedzenie praca',c:'praca'},{n:'Biedronka',c:'spoz'},{n:'Paliwo',c:'auto'},{n:'KFC',c:'miasto'}]};
+const MN=['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'];
+const MNs=['sty','lut','mar','kwi','maj','cze','lip','sie','wrz','paź','lis','gru'];
+const DN=['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota'];
+const LOCK_AFTER=3*60*1000, ITER=310000;
+
+/* ===== narzędzia ===== */
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const t=new Date();return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())};
+const fmt=n=>(Math.round(n*100)/100).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const uid=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const norm=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+function toast(m,kind){document.querySelectorAll('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast'+(kind?' '+kind:'');t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),kind?5000:2600)}
+/* Adres skryptu (…/exec) – NIE jest w kodzie (kod jest publiczny). Telefon dostaje go raz z linku #api=… i zapamiętuje. */
+function apiUrl(){return LS.get('wyd2_api','')}
+function grabApi(){const m=(location.hash||'').match(/[#&]api=([^&]+)/);if(!m)return false;let u=decodeURIComponent(m[1]).trim();
+if(/^AKfy[\w-]+$/.test(u))u='https://script.google.com/macros/s/'+u+'/exec';if(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u))LS.set('wyd2_api',u);
+try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}return true}
+grabApi();
+addEventListener('hashchange',()=>{if(!K&&grabApi()){LS.del('wyd2_meta');boot()}});
+async function api(fn,...a){
+if(window.google?.script?.run)return new Promise((res,rej)=>{google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(e instanceof Error?e:new Error(String(e?.message||e))))[fn](...a)});
+const url=apiUrl();if(!url)throw new Error('Brak adresu skryptu');
+let r;try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:a}),redirect:'follow'})}catch(e){throw new Error('Brak połączenia z internetem')}
+let j;try{j=await r.json()}catch(e){throw new Error('Serwer nie odpowiedział poprawnie (HTTP '+r.status+')')}
+if(j.err!==undefined)throw new Error(j.err);return j.ok}
+
+/* ===== szyfrowanie (AES-GCM 256, klucz z hasła przez PBKDF2) ===== */
+const te=new TextEncoder(),td=new TextDecoder();
+const b64e=b=>{const u=new Uint8Array(b);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function pbk(secret,saltB64,iter){const base=await crypto.subtle.importKey('raw',te.encode(secret),'PBKDF2',false,['deriveBits','deriveKey']);const salt=b64d(saltB64);
+const wk=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+const s2=new Uint8Array(salt.length+4);s2.set(salt);s2.set(te.encode('auth'),salt.length);
+const auth=b64e(await crypto.subtle.deriveBits({name:'PBKDF2',salt:s2,iterations:iter,hash:'SHA-256'},base,256));return{wk,auth}}
+const pwKeys=(pw,salt)=>pbk(pw,salt,ITER), rcKeys=(rc,salt)=>pbk(normCode(rc),salt,100000);
+async function wrapDK(raw,wk){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},wk,raw);const o=new Uint8Array(12+ct.byteLength);o.set(iv);o.set(new Uint8Array(ct),12);return b64e(o)}
+async function unwrapDK(w,wk){const b=b64d(w);return crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},wk,b.subarray(12))}
+const importDK=raw=>crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['encrypt','decrypt']);
+const newSalt=()=>b64e(crypto.getRandomValues(new Uint8Array(16)));
+const B32='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+function newCode(){const b=crypto.getRandomValues(new Uint8Array(20));let bits='';b.forEach(x=>bits+=x.toString(2).padStart(8,'0'));let s='';for(let i=0;i<160;i+=5)s+=B32[parseInt(bits.slice(i,i+5),2)];return s.match(/.{4}/g).join('-')}
+function normCode(c){return String(c).toUpperCase().replace(/O/g,'0').replace(/[IL]/g,'1').replace(/[^0-9A-Z]/g,'')}
+async function makeRecovery(raw){const code=newCode(),saltR=newSalt(),r=await rcKeys(code,saltR);return{code,saltR,authR:r.auth,wrapR:await wrapDK(raw,r.wk)}}
+async function encObj(o){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},K.key,te.encode(JSON.stringify(o)));const out=new Uint8Array(12+ct.byteLength);out.set(iv);out.set(new Uint8Array(ct),12);return b64e(out)}
+async function decObj(s){const b=b64d(s);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},K.key,b.subarray(12));return JSON.parse(td.decode(pt))}
+
+/* ===== stan ===== */
+let K=null,meta=null,rows={},cfg=clone(DEF_CFG),since=0,outbox=[],me=LS.get('wyd2_me',''),view='start',month=today().slice(0,7),search='',who='';
+let syncing=false,lastSync=0,online=true,hiddenAt=0,pollT=null;
+function setCats(){CATS=(Array.isArray(cfg.cats)&&cfg.cats.length)?cfg.cats:DEF_CATS;CAT=Object.fromEntries(CATS.map(c=>[c.id,c]))}
+function setCfg(o){cfg=Object.assign(clone(DEF_CFG),o||{});cfg.rules=cfg.rules||{};cfg.irules=cfg.irules||{};cfg.recurring=cfg.recurring||[];cfg.budgets=cfg.budgets||{};cfg.projects=cfg.projects||[];if(!Array.isArray(cfg.cats)||!cfg.cats.length)cfg.cats=clone(DEF_CATS);if(!cfg.cats.some(c=>c.id==='dodatek'))cfg.cats=[...cfg.cats,clone(DEF_CATS.find(c=>c.id==='dodatek'))];setCats()}
+setCfg({});
+
+/* rows: id -> {id,u,x,p} ; p = odszyfrowany obiekt */
+function allTx(){return Object.values(rows).filter(r=>!r.x&&r.p?.k==='tx').map(r=>Object.assign({id:r.id},r.p))}
+function txOfMonth(k){return allTx().filter(t=>t.d.startsWith(k)&&(!who||t.by===who)).sort((a,b)=>b.d.localeCompare(a.d)||(b.t||0)-(a.t||0))}
+/* wpis z paragonem rozbija się na pozycje – każda liczy się w swojej kategorii, sam wpis już nie */
+function flat(list){const out=[];for(const t of list){if(t.items&&t.items.length){const sg=t.a<0?-1:1;for(const i of t.items)out.push({id:t.id,d:t.d,by:t.by,r:t.r,s:t.s,a:sg*Math.abs(i.a)*(i.a<0?-1:1),c:i.c,n:i.n,p:t.n})}else out.push(t)}return out}
+function sums(list){let exp=0,inc=0;for(const t of flat(list)){if(CAT[t.c]?.inc)inc+=t.a;else exp-=t.a}return{exp,inc,bal:inc-exp}}
+function guessCat(name){const k=norm(name);if(!k)return null;if(cfg.rules[k])return cfg.rules[k];for(const r in cfg.rules)if(r.length>2&&k.includes(r))return cfg.rules[r];const s=' '+k+' ';for(const [w,c] of KEYW)if(s.includes(w)&&CAT[c])return c;return null}
+function guessItem(name,parentCat){const k=norm(name);if(cfg.irules[k]&&CAT[cfg.irules[k]])return cfg.irules[k];for(const [w,c] of ITEM_KEYW)if(k.includes(w)&&CAT[c])return c;return parentCat&&CAT[parentCat]&&!CAT[parentCat].inc?parentCat:(CAT.spoz?'spoz':'inne')}
+
+/* ===== synchronizacja ===== */
+function saveCache(){const enc=Object.values(rows).filter(r=>r.v).map(r=>({id:r.id,v:r.v,u:r.su??r.u,x:r.x}));LS.set('wyd2_cache',{since,rows:enc});LS.set('wyd2_out',outbox)}
+let cfgBase=null;
+async function applyRow(r){let p=null;try{p=await decObj(r.v)}catch(e){return}rows[r.id]={id:r.id,v:r.v,u:r.u,su:r.u,x:r.x?1:0,p};if(r.id==='cfg'&&!r.x){cfgBase=clone(p);setCfg(p)}}
+/* scalanie ustawień zmienionych równocześnie na dwóch telefonach (trójstronne: baza / moje / z serwera) */
+const J=x=>JSON.stringify(x);
+function m3map(b,l,r){b=b||{};l=l||{};const o=Object.assign({},r||{});for(const k in l)if(J(l[k])!==J(b[k]))o[k]=l[k];for(const k in b)if(!(k in l))delete o[k];return o}
+function m3arr(b,l,r,key){b=b||[];l=l||[];r=r||[];const bm=new Map(b.map(x=>[key(x),x])),lm=new Map(l.map(x=>[key(x),x])),seen=new Set(),out=[];
+for(const x of r){const k=key(x);seen.add(k);if(bm.has(k)&&!lm.has(k))continue;const lx=lm.get(k);out.push(lx&&J(lx)!==J(bm.get(k))?lx:x)}
+for(const x of l){const k=key(x);if(!seen.has(k)&&!bm.has(k))out.push(x)}return out}
+function mergeCfg(b,l,r){b=b||{};const o=Object.assign({},r);if(J(l.budget)!==J(b.budget))o.budget=l.budget;
+for(const k of ['rules','irules','budgets'])o[k]=m3map(b[k],l[k],r[k]);
+for(const [k,f] of [['cats',x=>x.id],['recurring',x=>x.id],['projects',x=>x.id],['shortcuts',x=>x.n+'|'+x.c]])o[k]=m3arr(b[k],l[k],r[k],f);o.k='cfg';return o}
+const MAXV=45000;
+async function put(id,obj,del){const su=rows[id]?.su;rows[id]={id,v:rows[id]?.v,u:Date.now(),su,x:del?1:0,p:obj};if(id==='cfg')setCfg(obj);const v=await encObj(obj);rows[id].v=v;
+if(v.length>MAXV){toast(id==='cfg'?'Ustawienia są za duże, żeby je zapisać – usuń część zapamiętanych sklepów/produktów':'Ten wpis jest za duży, żeby go zapisać (za dużo pozycji)','bad');return}
+outbox=outbox.filter(o=>o.id!==id);const it={id,v,x:del?1:0};if(id==='cfg'&&su!=null)it.b=su;outbox.push(it);saveCache();sync()}
+let syncAgain=false,hasPushPull=true;
+async function callPushPull(batch){if(hasPushPull){try{return await api('pushPull',K.auth,batch,Math.max(0,since-10000))}catch(e){if(!/pushPull|nie znaleziono|not found|is not defined|Script function/i.test(e.message))throw e;hasPushPull=false}}
+if(batch.length)await api('push',K.auth,batch);return api('pull',K.auth,Math.max(0,since-10000))}
+async function sync(){if(!K)return;if(syncing){syncAgain=true;return}syncing=true;try{do{syncAgain=false;
+let res;do{const batch=outbox.slice(0,50);res=await callPushPull(batch);if(batch.length){outbox=outbox.filter(o=>!batch.some(b=>b.id===o.id&&b.v===o.v));
+const bad=new Set([...(res.conf||[]).map(c=>c.id),...(res.big||[])]);
+if(res.pushedAt)for(const b of batch){if(bad.has(b.id)||!rows[b.id])continue;rows[b.id].su=res.pushedAt;if(b.id==='cfg'){try{cfgBase=rows.cfg.v===b.v?clone(rows.cfg.p):await decObj(b.v)}catch(e){}}}
+if((res.big||[]).length)toast('Część danych jest za duża, żeby ją zapisać w arkuszu','bad');
+for(const c of res.conf||[]){if(c.id!=='cfg')continue;try{const remote=await decObj(c.v),local=rows.cfg?.p||cfg,merged=mergeCfg(cfgBase,local,remote);cfgBase=clone(remote);rows.cfg.su=c.u;await put('cfg',merged);syncAgain=true}catch(e){}}
+saveCache()}}while(outbox.length&&!syncAgain);
+let ch=0;for(const r of res.rows){if(outbox.some(o=>o.id===r.id))continue;if(rows[r.id]?.v===r.v&&rows[r.id]?.x===r.x){rows[r.id].su=r.u;continue}await applyRow(r);ch++}
+since=res.now;lastSync=Date.now();online=true;saveCache();if(ch)safeRender();else renderSync()}while(syncAgain&&K)}
+catch(e){online=false;if(/hasło/i.test(e.message)){lockApp('Hasło zostało zmienione. Podaj nowe hasło.','login')}renderSync()}finally{syncing=false}}
+/* nie przerysowuj ekranu pod palcem / w trakcie pisania */
+let renderPending=false;
+function safeRender(){const a=document.activeElement;if(a&&document.getElementById('app').contains(a)&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)){if(!renderPending){renderPending=true;a.addEventListener('blur',()=>{renderPending=false;setTimeout(render,0)},{once:true})}return}render()}
+function renderSync(){const el=document.getElementById('sync');if(el)el.textContent=outbox.length?`Czeka na wysłanie: ${outbox.length}`:(online?(lastSync?'Zsynchronizowano '+new Date(lastSync).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'}):''):'Brak połączenia – zapiszę później')}
+
+/* ===== stałe płatności (id deterministyczne: brak duplikatów z dwóch telefonów) ===== */
+const dim=(y,m)=>new Date(y,m,0).getDate();
+/* Stałe płatności NIE są dodawane automatycznie – służą tylko do statystyk i oznaczania faktycznych wpisów. */
+function runRecurring(){}
+function recOf(t){return t&&t.r?(cfg.recurring||[]).find(r=>r.id===t.r):null}
+const recSign=r=>r.inc!=null?(r.inc?1:-1):(r.a>0?1:-1);
+/* kwota stałej płatności w danym miesiącu (ze znakiem); null = nieznana */
+function amountFor(r,ym){if(r.var){const v=r.amounts&&r.amounts[ym];if(v!=null&&v!=='')return recSign(r)*Math.abs(v);return r.a?r.a:null}return r.a}
+const isEst=(r,ym)=>!!r.var&&!(r.amounts&&r.amounts[ym]!=null);
+function matchRec(t){if(t.r||!(cfg.recurring||[]).length)return;const ym=t.d.slice(0,7);const r=cfg.recurring.find(r=>{const a=amountFor(r,ym);return a!=null&&!isEst(r,ym)&&Math.abs(a-t.a)<0.005});if(r)t.r=r.id}
+function monthsIn(from,to){const out=[];let d=new Date(from.slice(0,7)+'-01T12:00');while(toIso(d).slice(0,7)<=to.slice(0,7)){out.push(toIso(d).slice(0,7));d.setMonth(d.getMonth()+1)}return out}
+const mLabel=ym=>MN[+ym.slice(5)-1]+' '+ym.slice(0,4);
+
+/* ===== blokada hasłem ===== */
+
+/* ===== sesja: odświeżenie strony nie wylogowuje ===== */
+const SS={get(){try{return JSON.parse(sessionStorage.getItem('wyd2_sess')||'null')}catch(e){return null}},set(o){try{sessionStorage.setItem('wyd2_sess',JSON.stringify(o))}catch(e){}},del(){try{sessionStorage.removeItem('wyd2_sess')}catch(e){}}};
+function saveSess(){if(!K||!K.raw)return;SS.set({raw:b64e(K.raw),auth:K.auth,t:Date.now(),view,month})}
+async function resumeSess(){const s=SS.get();if(!s||!s.raw||Date.now()-s.t>LOCK_AFTER){SS.del();return false}
+try{const raw=b64d(s.raw).buffer;K={key:await importDK(raw),raw,auth:s.auth};await loadAll(null,{view:s.view,month:s.month});return true}catch(e){K=null;SS.del();return false}}
+
+function askApi(msg){document.getElementById('nav').hidden=true;document.getElementById('app').innerHTML=`<div class="lock"><div style="font-size:44px">🔗</div><h2 style="margin-top:8px">Połącz z arkuszem</h2>
+<p class="muted">Otwórz link konfiguracyjny, który dostałeś (zawiera <b>#api=</b>), albo wklej tutaj adres skryptu kończący się na <b>/exec</b>.</p>
+<form onsubmit="event.preventDefault();saveApi()"><input id="apiu" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"><div id="lerr" class="neg" style="font-size:13px;margin-top:8px">${esc(msg||'')}</div><button class="primary">Połącz</button></form></div>`}
+function saveApi(){let u=document.getElementById('apiu').value.trim();if(/^AKfy[\w-]+$/.test(u))u='https://script.google.com/macros/s/'+u+'/exec';
+if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){document.getElementById('lerr').textContent='To nie wygląda na adres skryptu (…/exec)';return}LS.set('wyd2_api',u);LS.del('wyd2_meta');boot()}
+async function boot(){if(!window.google?.script?.run&&!apiUrl()){askApi();return}const cm=LS.get('wyd2_meta',null);if(cm&&cm.ready){meta=cm;if(await resumeSess())return}if(cm&&cm.ready){meta=cm;lockApp();api('getMeta').then(m=>{if(m.ready){Object.assign(meta,m);LS.set('wyd2_meta',meta)}else if(!K){meta=m;LS.set('wyd2_meta',m);lockApp()}}).catch(()=>{});return}
+document.getElementById('app').innerHTML='<div class="lock"><p class="muted">Łączenie…</p></div>';
+try{meta=await api('getMeta');LS.set('wyd2_meta',meta)}catch(e){meta=LS.get('wyd2_meta',null);if(!meta){document.getElementById('app').innerHTML=`<div class="lock"><h2>Brak połączenia</h2><p class="muted">${esc(e.message)}</p><button onclick="boot()">Spróbuj ponownie</button></div>`;return}}
+lockApp()}
+const DEF_EMAIL='';
+let lockMode='login';
+function lockApp(msg,mode){SS.del();K=null;rows={};setCfg({});closeSheet();clearInterval(pollT);document.getElementById('nav').hidden=true;
+lockMode=mode||(meta.ready?'login':'setup');const M=lockMode;
+const head={setup:['Ustaw hasło','Hasło szyfruje wszystkie dane. Podaj je też żonie. Na e-mail wyślę kod odzyskiwania – przyda się, gdy zapomnicie hasła.'],
+login:['Moje wydatki','Podaj hasło, aby odblokować.'],
+recover:['Odzyskiwanie hasła','Wpisz kod odzyskiwania z e-maila „Moje wydatki – kod odzyskiwania” i ustaw nowe hasło.']}[M];
+document.getElementById('app').innerHTML=`<div class="lock"><div style="font-size:44px">🔒</div><h2 style="margin-top:8px">${head[0]}</h2><p class="muted">${head[1]}</p>
+<form onsubmit="event.preventDefault();unlock()">
+${M==='recover'?'<input id="rc" placeholder="XXXX-XXXX-…" autocapitalize="characters" autocomplete="off">':''}
+<input id="pw" type="password" autocomplete="${M==='login'?'current-password':'new-password'}" placeholder="${M==='recover'?'Nowe hasło':'Hasło'}">
+${M!=='login'?'<input id="pw2" type="password" autocomplete="new-password" placeholder="Powtórz hasło">':''}
+${M==='setup'?`<input id="em" type="email" value="${DEF_EMAIL}" placeholder="E-mail na kod odzyskiwania"><div class="faint" style="margin-top:4px;text-align:left">Kilka adresów oddziel przecinkiem.</div>`:''}
+<div id="lerr" class="neg" style="font-size:13px;margin-top:8px">${esc(msg||'')}</div>
+<button class="primary" id="lbtn">${{setup:'Ustaw i zaszyfruj',login:'Odblokuj',recover:'Ustaw nowe hasło'}[M]}</button></form>
+${M==='login'&&bioGet()&&bioOk()?'<button style="width:100%;margin-top:10px;height:50px" onclick="unlockBio()">👆 Odblokuj odciskiem palca</button>':''}${M==='login'?'<button style="border:none;background:none;margin-top:4px" class="muted" onclick="lockApp(\'\',\'recover\')">Nie pamiętam hasła</button>':''}
+${M==='recover'?'<button style="border:none;background:none;margin-top:4px" class="muted" onclick="lockApp(\'\',\'login\')">Wróć</button>':''}${M==='setup'?'<button style="border:none;background:none;margin-top:4px" class="muted" onclick="document.getElementById(\'kfile\').click()">Mam plik kopii – odtwórz dane</button>':''}</div>`;
+if(M==='login'&&bioGet()&&bioOk()&&!bioTried){bioTried=true;setTimeout(unlockBio,300)}else setTimeout(()=>document.getElementById(M==='recover'?'rc':'pw')?.focus(),50)}
+function pwOk(pw,pw2,err){if(pw.length<8){err.textContent='Hasło musi mieć co najmniej 8 znaków';return false}if(pw!==pw2){err.textContent='Hasła się różnią';return false}return true}
+async function unlock(){const M=lockMode,pw=document.getElementById('pw').value,err=document.getElementById('lerr'),btn=document.getElementById('lbtn');err.textContent='';
+if(M!=='login'&&!pwOk(pw,document.getElementById('pw2').value,err))return;
+if(M==='login'&&!pw){err.textContent='Wpisz hasło';return}
+let email='';if(M==='setup'){email=document.getElementById('em').value.trim();if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+(\s*,\s*[^@\s]+@[^@\s]+\.[^@\s]+)*$/.test(email)){err.textContent='Sprawdź adres e-mail';return}}
+const rcv=M==='recover'?document.getElementById('rc').value:'';if(M==='recover'&&normCode(rcv).length!==32){err.textContent='Kod ma 32 znaki (8 grup po 4)';return}
+const label=btn.textContent;btn.disabled=true;btn.textContent='Chwilę…';
+try{
+if(M==='setup'){const raw=crypto.getRandomValues(new Uint8Array(32)).buffer;const salt=newSalt(),k=await pwKeys(pw,salt),wrap=await wrapDK(raw,k.wk),rec=await makeRecovery(raw);
+await api('setup',{salt,auth:k.auth,wrap,saltR:rec.saltR,authR:rec.authR,wrapR:rec.wrapR,email,code:rec.code});
+Object.assign(meta,{ready:true,salt,saltR:rec.saltR,email});LS.set('wyd2_meta',meta);LS.set('wyd2_wrap',wrap);K={key:await importDK(raw),raw,auth:k.auth};
+await loadAll();showCode(rec.code,email)}
+else if(M==='login'){let k=await pwKeys(pw,meta.salt),w,pre=null;
+const tryLogin=async()=>{try{const r=await api('loginPull',k.auth,LS.get('wyd2_cache',null)?.since||0);pre=r;return r.wrap}catch(e){if(/loginPull|nie znaleziono|not found|Script function/i.test(e.message))return (await api('login',k.auth)).wrap;throw e}};
+try{w=await tryLogin()}catch(e){if(/Złe hasło/i.test(e.message)){/* może hasło zmieniono na drugim telefonie – odśwież sól i spróbuj raz jeszcze */const m2=await api('getMeta');if(m2.salt!==meta.salt){Object.assign(meta,m2);LS.set('wyd2_meta',meta);k=await pwKeys(pw,meta.salt);w=await tryLogin()}else throw e}
+else if(/prób/i.test(e.message))throw e;else{w=LS.get('wyd2_wrap',null);online=false;if(!w)throw e}}
+LS.set('wyd2_wrap',w);let raw;try{raw=await unwrapDK(w,k.wk)}catch(e){throw new Error('Złe hasło.')}K={key:await importDK(raw),raw,auth:k.auth};await loadAll(pre)}
+else{try{Object.assign(meta,await api('getMeta'))}catch(e){}const r=await rcKeys(rcv,meta.saltR);const w=(await api('recover',r.auth)).wrap;let raw;try{raw=await unwrapDK(w,r.wk)}catch(e){throw new Error('Zły kod odzyskiwania.')}
+const salt=newSalt(),k=await pwKeys(pw,salt),wrap=await wrapDK(raw,k.wk);await api('setPassword',{mode:'rc',proof:r.auth,salt,auth:k.auth,wrap});
+meta.salt=salt;LS.set('wyd2_meta',meta);LS.set('wyd2_wrap',wrap);K={key:await importDK(raw),raw,auth:k.auth};await loadAll();toast('Nowe hasło ustawione – przekaż je Adze')}}
+catch(e){K=null;btn.disabled=false;btn.textContent=label;err.textContent=/hasło|prób|kod/i.test(e.message)?e.message:'Nie udało się połączyć: '+e.message}}
+function showCode(code,email){sheet(`<h2>Kod odzyskiwania</h2><p class="muted">${email?`Wysłałem go na <b>${esc(email)}</b>. Sprawdź, czy dotarł (zajrzyj też do spamu).`:'Zapisz go w bezpiecznym miejscu.'}</p>
+<div style="font:600 17px/1.6 ui-monospace,monospace;text-align:center;background:var(--chip);border-radius:12px;padding:12px;word-break:break-all">${code}</div>
+<p class="faint">Kto ma ten kod, może odczytać wydatki. Aplikacja go nie przechowuje.</p><button class="primary" style="width:100%" onclick="closeSheet();if(meta.seed&&!allTx().length)offerSeed()">Mam go</button>`)}
+function openChangePw(){sheet(`<h2>Zmień hasło</h2><input id="cp0" type="password" placeholder="Obecne hasło"><input id="cp1" type="password" placeholder="Nowe hasło" style="margin-top:8px"><input id="cp2" type="password" placeholder="Powtórz nowe hasło" style="margin-top:8px"><div id="cperr" class="neg" style="font-size:13px;margin-top:6px"></div><div class="grid2" style="margin-top:10px"><button onclick="closeSheet()">Anuluj</button><button class="primary" id="cpb" onclick="doChangePw()">Zmień</button></div><p class="faint">Drugi telefon poprosi o nowe hasło.</p>`)}
+async function doChangePw(){const e=document.getElementById('cperr'),b=document.getElementById('cpb');const p0=document.getElementById('cp0').value,p1=document.getElementById('cp1').value;if(!pwOk(p1,document.getElementById('cp2').value,e))return;b.disabled=true;
+try{const k0=await pwKeys(p0,meta.salt);if(k0.auth!==K.auth)throw new Error('Obecne hasło jest złe');const salt=newSalt(),k=await pwKeys(p1,salt),wrap=await wrapDK(K.raw,k.wk);
+await api('setPassword',{mode:'pw',proof:K.auth,salt,auth:k.auth,wrap});meta.salt=salt;LS.set('wyd2_meta',meta);LS.set('wyd2_wrap',wrap);K.auth=k.auth;closeSheet();if(bioGet()){LS.del('wyd2_bio');toast('Hasło zmienione. Włącz ponownie odcisk palca w Ustawieniach.')}else toast('Hasło zmienione')}catch(x){b.disabled=false;e.textContent=x.message}}
+function openNewCode(){sheet(`<h2>Nowy kod odzyskiwania</h2><p class="muted">Stary kod przestanie działać.</p><input id="nce" type="email" value="${esc(meta.email||DEF_EMAIL)}"><div id="ncerr" class="neg" style="font-size:13px;margin-top:6px"></div><div class="grid2" style="margin-top:10px"><button onclick="closeSheet()">Anuluj</button><button class="primary" id="ncb" onclick="doNewCode()">Wyślij</button></div>`)}
+async function doNewCode(){const e=document.getElementById('ncerr'),b=document.getElementById('ncb'),email=document.getElementById('nce').value.trim();if(!email){e.textContent='Podaj e-mail';return}b.disabled=true;
+try{const rec=await makeRecovery(K.raw);await api('newRecovery',{auth:K.auth,saltR:rec.saltR,authR:rec.authR,wrapR:rec.wrapR,email,code:rec.code});meta.saltR=rec.saltR;meta.email=email;LS.set('wyd2_meta',meta);showCode(rec.code,email)}catch(x){b.disabled=false;e.textContent=x.message}}
+async function loadAll(pre,keep){view=keep&&keep.view?keep.view:'start';month=keep&&keep.month?keep.month:today().slice(0,7);rows={};const cache=LS.get('wyd2_cache',null);outbox=LS.get('wyd2_out',[]);since=0;
+if(cache){await Promise.all(cache.rows.map(applyRow));since=cache.since||0;if(Object.keys(rows).length!==cache.rows.length)since=0}
+let preOk=false;if(pre&&pre.rows&&since===(cache?.since||0)){await Promise.all(pre.rows.filter(r=>!outbox.some(o=>o.id===r.id)).map(applyRow));since=pre.now;lastSync=Date.now();online=true;saveCache();preOk=true}
+document.getElementById('nav').hidden=false;render();if(!navArmed)navPush();if(outbox.length||!preOk)await sync();render();autoReview();
+if(lockMode!=='setup'&&meta.seed&&!allTx().length)offerSeed();checkShared()
+saveSess();pollT=setInterval(()=>{if(!document.hidden){sync();saveSess()}},30000)}
+let picking=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();saveSess()}else if(K){const pk=picking&&Date.now()-picking<15*60*1000;picking=0;if(!pk&&hiddenAt&&Date.now()-hiddenAt>LOCK_AFTER)lockApp();else{sync();saveSess()}}});
+
+function askMe(){sheet(`<h2>Kto korzysta z tego telefonu?</h2><p class="muted">Każdy wpis będzie oznaczony, kto go dodał.</p><div class="grid2">${cfg.users.map(u=>`<button onclick="setMe('${esc(u)}')" style="height:52px">${esc(u)}</button>`).join('')}</div>`)}
+function setMe(u){me=u;LS.set('wyd2_me',u);closeSheet();render();if(meta.seed&&!allTx().length)offerSeed()}
+async function offerSeed(){sheet(`<h2>Wczytać dane startowe?</h2><p class="muted">W skrypcie jest plik <b>seed</b> z Twoimi wydatkami z października i początku listopadu oraz stałymi płatnościami. Zostaną zaszyfrowane i zapisane w arkuszu.</p><div class="grid2"><button onclick="closeSheet()">Nie</button><button class="primary" onclick="loadSeed()">Wczytaj</button></div>`)}
+async function loadSeed(){sheet('<h2>Wczytuję…</h2>');try{const s=JSON.parse(await api('getSeed',K.auth)||'{}');for(const t of s.tx||[]){const id=t.id;const o=Object.assign({},t);delete o.id;if(!rows[id])await putQuiet(id,o)}
+if(s.cfg&&!rows.cfg)await putQuiet('cfg',Object.assign(clone(DEF_CFG),s.cfg));saveCache();closeSheet();toast('Wczytano. Usuń teraz plik „seed” w edytorze skryptu.');await sync();runRecurring();month=today().slice(0,7);render()}catch(e){closeSheet();toast('Nie udało się wczytać: '+e.message)}}
+async function putQuiet(id,obj){const v=await encObj(obj);rows[id]={id,v,u:Date.now(),su:rows[id]?.su,x:0,p:obj};if(id==='cfg')setCfg(obj);outbox.push({id,v,x:0})}
+
+/* ===== zapisy ===== */
+function saveCfg(){put('cfg',clone(cfg))}
+function addTx(t,noMatch){t.k='tx';t.t=t.t||Date.now();if(!noMatch)matchRec(t);put(uid(),t)}
+function updTx(id,t){t.k='tx';put(id,t)}
+function delTx(id){const r=rows[id];if(!r)return;put(id,r.p,true)}
+function learn(n,c){const k=norm(n);if(!k||cfg.rules[k]===c)return;cfg.rules[k]=c;saveCfg()}
+
+/* ===== daty ===== */
+const toIso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const addDays=(iso,n)=>{const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return toIso(d)};
+const daysBetween=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5)+1;
+const dmy=iso=>iso.slice(8)+'.'+iso.slice(5,7);
+const dmyy=iso=>dmy(iso)+'.'+iso.slice(0,4);
+
+
+/* ===== limity kategorii i ostrzeżenia ===== */
+const catSpent=(c,ym)=>-flat(allTx().filter(t=>t.d.startsWith(ym))).filter(t=>t.c===c).reduce((a,t)=>a+t.a,0);
+const monthSpent=ym=>sums(allTx().filter(t=>t.d.startsWith(ym))).exp;
+/* sprawdź po zapisie: ostrzega przy przekroczeniu 80% i 100% (tylko gdy próg został właśnie przekroczony) */
+function checkLimits(t,prev){const ym=t.d.slice(0,7),parts=flat([t]),pparts=prev&&prev.d.slice(0,7)===ym?flat([prev]):[];const msgs=[];
+const cats=[...new Set(parts.map(p=>p.c))];
+for(const c of cats){const L=cfg.budgets[c];if(!L||CAT[c]?.inc)continue;const after=catSpent(c,ym);
+const delta=-parts.filter(p=>p.c===c).reduce((a,p)=>a+p.a,0)+pparts.filter(p=>p.c===c).reduce((a,p)=>a+p.a,0);const before=after-delta;
+if(after>L&&before<=L)msgs.push(['bad',`⚠️ ${catOf(c).n}: limit przekroczony o ${fmt(after-L)} zł (${fmt(after)} z ${fmt(L)})`]);
+else if(after>=0.8*L&&before<0.8*L)msgs.push(['warn',`⚠️ ${catOf(c).n}: ${Math.round(after/L*100)}% limitu (${fmt(after)} z ${fmt(L)} zł)`])}
+if(cfg.budget>0){const after=monthSpent(ym),delta=-parts.filter(p=>!CAT[p.c]?.inc).reduce((a,p)=>a+p.a,0)+pparts.filter(p=>!CAT[p.c]?.inc).reduce((a,p)=>a+p.a,0),before=after-delta,L=cfg.budget;
+if(after>L&&before<=L)msgs.push(['bad',`⚠️ Budżet miesiąca przekroczony o ${fmt(after-L)} zł`]);else if(after>=0.9*L&&before<0.9*L)msgs.push(['warn',`⚠️ Wykorzystano ${Math.round(after/L*100)}% budżetu miesiąca`])}
+if(msgs.length){const m=msgs.find(x=>x[0]==='bad')||msgs[0];setTimeout(()=>toast(m[1]+(msgs.length>1?` (+${msgs.length-1})`:''),m[0]),350)}}
+function limitsCard(ym){const ids=Object.keys(cfg.budgets).filter(c=>cfg.budgets[c]>0&&CAT[c]&&!CAT[c].inc);if(!ids.length)return'';
+const rowsL=ids.map(c=>({c,L:cfg.budgets[c],v:catSpent(c,ym)})).sort((a,b)=>b.v/b.L-a.v/a.L);
+return`<div class="card"><h2>Limity kategorii</h2>${rowsL.map(({c,L,v})=>{const p=v/L*100,col=p>100?'var(--red)':p>=80?'#d97706':'var(--grn)';return`<div style="margin:8px 0"><div class="row"><span>${catOf(c).e} ${esc(catOf(c).n)}</span><span class="amt" style="color:${col}">${fmt(v)} / ${fmt(L)}</span></div><div class="bar"><i style="width:${Math.min(100,Math.max(0,p))}%;background:${col}"></i></div><div class="faint" style="margin-top:3px">${p>100?`przekroczony o ${fmt(v-L)} zł`:`zostało ${fmt(L-v)} zł · ${Math.round(p)}%`}</div></div>`}).join('')}</div>`}
+
+/* ===== widoki ===== */
+function render(){if(!K)return;
+document.getElementById('nav').innerHTML=[['start','⌂','Start'],['hist','☰','Historia'],['an','▤','Analiza'],['set','⚙','Ustawienia']].map(([v,i,l])=>`<button class="${view===v?'on':''}" onclick="go('${v}')"><b>${i}</b>${l}</button>`).join('');
+saveSess();document.getElementById('app').innerHTML=(view.startsWith('box:')?vBox:{start:vStart,hist:vHist,an:vAn,set:vSet}[view])()+'<div class="sync" id="sync"></div>';renderSync()}
+function go(v){if(K&&!navArmed)navPush();view=v;render();scrollTo(0,0)}
+function monthBar(){const [y,m]=month.split('-').map(Number);return`<div class="month"><button onclick="shiftM(-1)" aria-label="Poprzedni miesiąc">‹</button><h1>${MN[m-1]} ${y}</h1><button onclick="shiftM(1)" aria-label="Następny miesiąc">›</button></div>`}
+function whoBar(){return''}
+function shiftM(d){let [y,m]=month.split('-').map(Number);m+=d;if(m<1){m=12;y--}if(m>12){m=1;y++}month=y+'-'+pad(m);render()}
+function txRow(t){const split=t.items&&t.items.length,c=split?{e:'🧾',n:'Podzielone · '+t.items.length+' poz.'}:catOf(t.c);
+return`<div class="tx" onclick="openEdit('${t.id}')"><div class="ic">${c.e}</div><div class="grow"><div class="ell">${esc(t.n||c.n)}</div><div class="faint ell">${esc(c.n)}${t.r?' · stała':''}${t.pj&&projOf(t.pj)?' · '+(projOf(t.pj).e||'📁')+' '+esc(projOf(t.pj).n):''}${t.s==='ss'?' · ze screena':''}</div></div><div class="amt ${t.a<0?'neg':'pos'}">${t.a<0?'−':'+'}${fmt(Math.abs(t.a))}</div></div>`}
+function lastAmt(n){const k=norm(n);const l=allTx().filter(t=>norm(t.n)===k&&t.a<0).sort((a,b)=>b.d.localeCompare(a.d)||(b.t||0)-(a.t||0))[0];return l?-l.a:0}
+
+function refundsOf(list){return flat(list).filter(t=>!CAT[t.c]?.inc&&t.a>0).reduce((a,t)=>a+t.a,0)}
+function vStart(){const list=txOfMonth(month),s=sums(list),td=today(),isCur=month===td.slice(0,7),rf=refundsOf(list);
+const [y0,m0]=month.split('-').map(Number),BL=balances(list,month+'-01',month+'-'+pad(dim(y0,m0))),IN=BL.IN;
+let budget='';if(cfg.budget>0&&!who){const p=Math.min(100,s.exp/cfg.budget*100);budget=`<div class="bar"><i style="width:${p}%;background:${p>=100?'var(--red)':'var(--ac)'}"></i></div><div class="faint" style="margin-top:6px">Budżet ${fmt(cfg.budget)} zł · zostało ${fmt(cfg.budget-s.exp)} zł</div>`}
+const tdTx=list.filter(t=>t.d===td);const [yy,mm]=month.split('-').map(Number),last=dim(yy,mm);
+const recs=cfg.recurring||[],paid=id=>list.filter(t=>t.r===id);
+return monthBar()+whoBar()+`<div class="card"><div class="muted">Wydatki w miesiącu</div><div class="big">${fmt(s.exp)} zł</div>${rf?`<div class="faint">po odjęciu zwrotów ${fmt(rf)} zł</div>`:''}
+<div class="row" style="margin-top:8px"><span class="muted">Wpływy na konto <b class="pos">${fmt(BL.mainInc)}</b></span><span class="muted">Saldo konta ${sgn(BL.mainBal)}</span></div>${budget}
+<div style="border-top:1px solid var(--bd);margin-top:10px;padding-top:8px"><div class="row"><span class="faint">Przychód razem <b class="pos">${fmt(IN.total)}</b></span><span class="faint">Saldo razem ${sgn(BL.allBal)}</span></div>
+${IN.sk||IN.pu||BL.boxOut?`<div class="faint" style="margin-top:2px">podstawa ${fmt(IN.base)}${IN.sk?` + Skarbonka ${fmt(IN.sk)}`:''}${IN.pu?` + Puszka ${fmt(IN.pu)}`:''}${BL.boxOut?` · wypłaty z Puszki/Skarbonki ${fmt(BL.boxOut)}`:''}</div>`:''}</div></div>
+<div style="margin-bottom:4px">${boxTiles()}</div>
+<div class="grid2">${cfg.shortcuts.map((sc,i)=>{const c=catOf(sc.c),l=lastAmt(sc.n);return`<button style="text-align:left;height:58px" onclick="quick(${i})"><div class="ell">${c.e} ${esc(sc.n)}</div><div class="faint">${l?fmt(l)+' zł':esc(c.n)}</div></button>`}).join('')}</div>
+<div class="grid2" style="margin-top:8px"><button onclick="openAdd()" style="height:50px">＋ Dodaj</button><button class="primary" onclick="pickFile()" style="height:50px">📷 Ze screena</button></div>
+<div class="card" style="margin-top:12px"><div class="row"><h2 style="margin:0">Dziś</h2><span class="muted">${sums(tdTx).exp>0.004?'−'+fmt(sums(tdTx).exp)+' zł':''}</span></div>${tdTx.length?tdTx.map(txRow).join(''):'<p class="faint" style="margin:8px 0 0">Nic jeszcze dziś nie dodano.</p>'}</div>
+${limitsCard(month)}${recs.length?recCard(recs,paid,last,isCur,td):''}`}
+
+
+function recCard(recs,paid,last,isCur,td){let pd=0,all=0;
+const rowsH=recs.slice().sort((a,b)=>a.day-b.day).map(r=>{const p=paid(r.id),due=Math.min(r.day,last),plan=amountFor(r,month),est=isEst(r,month),act=Math.abs(p.reduce((a,t)=>a+t.a,0));
+const shown=p.length?act:Math.abs(plan||0);all+=shown;if(p.length)pd+=act;
+const st=p.length?`<span class="pos" style="font-size:12px">✓ ${p.map(t=>dmy(t.d)).join(', ')}</span>`:`<span class="faint">${isCur&&due<+td.slice(8)?'brak wpisu · termin '+due+'.':'termin '+due+'.'}</span>`;
+const amt=p.length||plan!=null?`${recSign(r)<0?'−':'+'}${est&&!p.length?'~':''}${fmt(shown)}`:'kwota ?';
+return`<div class="row" style="padding:6px 0;border-top:1px solid var(--bd)"><span class="grow"><span class="ell" style="display:block">${esc(r.n)}${r.var?' <span class="faint">· zmienna</span>':''}</span>${st}</span><span class="amt ${p.length?'':'faint'}">${amt}</span></div>`}).join('');
+return`<div class="card"><div class="row"><h2 style="margin:0">Stałe płatności</h2><span class="muted">${recs.every(r=>paid(r.id).length)?'wszystkie są':fmt(pd)+' z '+fmt(all)}</span></div><div class="faint" style="margin:4px 0 6px">Tylko podgląd – nic nie dodaje się samo. Liczą się wyłącznie Twoje wpisy.</div>${rowsH}</div>`}
+
+
+/* jednorazowo: wpisy dodane automatycznie przez poprzednią wersję */
+let AR=[];
+function autoReview(){AR=allTx().filter(t=>t.s==='auto').sort((a,b)=>a.d.localeCompare(b.d));if(!AR.length)return;
+sheet(`<h2>Sprawdź te wpisy</h2><p class="muted">Poprzednia wersja dodała je automatycznie. Zaznacz tylko te, które naprawdę zeszły z konta – pozostałe usunę.</p>
+${AR.map((t,i)=>`<label class="imp"><input type="checkbox" onchange="AR[${i}].keep=this.checked"><div class="grow"><div>${esc(t.n)}</div><div class="faint">${dmyy(t.d)}</div></div><span class="amt ${t.a<0?'neg':'pos'}">${t.a<0?'−':'+'}${fmt(Math.abs(t.a))}</span></label>`).join('')}
+<button class="primary" style="width:100%;margin-top:12px" onclick="doAutoReview()">Zapisz</button>`)}
+function doAutoReview(){let del=0;for(const t of AR){if(t.keep){const o=clone(rows[t.id].p);o.s='man';put(t.id,o)}else{delTx(t.id);del++}}closeSheet();render();toast(del?`Usunięto ${del} wpis(y)`:'Zapisano')}
+
+function vHist(){let tx=txOfMonth(month);const q=norm(search);if(q)tx=tx.filter(t=>norm(projOf(t.pj)?.n).includes(q)||norm(t.n).includes(q)||norm(catOf(t.c).n).includes(q)||(t.items||[]).some(i=>norm(i.n).includes(q)));
+const by={};tx.forEach(t=>(by[t.d]=by[t.d]||[]).push(t));
+return monthBar()+whoBar()+`<input id="q" placeholder="Szukaj: sklep, produkt, kategoria" value="${esc(search)}" oninput="search=this.value;clearTimeout(window._st);window._st=setTimeout(()=>{render();const i=document.getElementById('q');i.focus();i.setSelectionRange(i.value.length,i.value.length)},300)">`+
+(Object.keys(by).length?Object.entries(by).map(([d,l])=>{const dt=new Date(d+'T12:00');const out=sums(l).exp;return`<div class="day"><span>${dmy(d)} <span class="faint">${DN[dt.getDay()]}</span></span><span class="muted">${out?'−'+fmt(out):''}</span></div><div class="card" style="padding:4px 14px">${l.map(txRow).join('')}</div>`}).join(''):'<p class="muted" style="margin-top:20px">Brak transakcji w tym miesiącu.</p>')}
+
+
+/* ===== projekty ===== */
+const projOf=id=>id?(cfg.projects||[]).find(p=>p.id===id):null;
+let PE={};
+function openProj(id,ret){const p=id?projOf(id):null;PE=p?Object.assign({ret},clone(p)):{ret,id:'',n:'',e:'📁',b:0,done:0};renderProj()}
+function newProjFrom(){openProj(null,'form')}
+function keepPE(){const g=id=>document.getElementById(id);if(g('pjn')){PE.n=g('pjn').value;PE.e=g('pje').value;PE.b=parseAmt(g('pjb').value)}}
+function renderProj(){const used=PE.id?allTx().filter(t=>t.pj===PE.id).length:0;
+sheet(`<h2>${PE.id?'Edytuj projekt':'Nowy projekt'}</h2><div class="faint" style="margin-bottom:6px">Projekt zbiera koszty niezależnie od kategorii, np. „Poddasze” albo „Działka”.</div>
+<div style="display:flex;gap:8px"><input id="pje" value="${esc(PE.e)}" maxlength="4" style="width:64px;text-align:center;font-size:20px" aria-label="Ikona"><input id="pjn" value="${esc(PE.n)}" placeholder="Nazwa, np. Poddasze"></div>
+<div class="faint" style="margin-top:8px">Budżet całego projektu (opcjonalnie):</div><input id="pjb" inputmode="decimal" placeholder="np. 15000" value="${PE.b?String(PE.b).replace('.',','):''}">
+${PE.id?`<label class="row" style="margin-top:10px;justify-content:flex-start;gap:8px"><input type="checkbox" style="width:22px;height:22px" ${PE.done?'checked':''} onchange="PE.done=this.checked?1:0"> Zakończony (ukryj przy dodawaniu wpisów)</label>`:''}
+${used?`<div class="faint" style="margin-top:6px">Wpisów w projekcie: ${used}.</div>`:''}<div id="pjerr" class="neg" style="font-size:13px"></div>
+<div class="grid2" style="margin-top:10px">${PE.id?'<button class="del" onclick="delProj()">Usuń</button>':`<button onclick="${PE.ret==='form'?'reF()':'closeSheet()'}">Anuluj</button>`}<button class="primary" onclick="saveProj()">Zapisz</button></div>`)}
+function saveProj(){keepPE();const n=(PE.n||'').trim();if(!n){document.getElementById('pjerr').textContent='Wpisz nazwę';return}
+const o={id:PE.id||'p'+Date.now().toString(36),n,e:(PE.e||'📁').trim(),b:PE.b||0};if(PE.done)o.done=1;
+const i=cfg.projects.findIndex(p=>p.id===o.id);if(i>=0)cfg.projects[i]=o;else cfg.projects.push(o);saveCfg();
+if(PE.ret==='form'){F.pj=o.id;reF();toast('Dodano projekt „'+o.n+'”');return}closeSheet();render();toast('Zapisano')}
+function delProj(){const id=PE.id;cfg.projects=cfg.projects.filter(p=>p.id!==id);saveCfg();
+for(const r of Object.values(rows)){if(r.x||r.p?.k!=='tx'||r.p.pj!==id)continue;const n=clone(r.p);delete n.pj;put(r.id,n)}closeSheet();render();toast('Usunięto projekt (wpisy zostały)')}
+function projStats(id){const l=allTx().filter(t=>t.pj===id),fl=flat(l),s=sums(l);const by={};fl.forEach(t=>{if(!CAT[t.c]?.inc)by[t.c]=(by[t.c]||0)-t.a});
+const ds=l.map(t=>t.d).sort();return{l,s,by,from:ds[0],to:ds[ds.length-1],ref:fl.filter(t=>!CAT[t.c]?.inc&&t.a>0).reduce((a,t)=>a+t.a,0)}}
+function vProjects(){const ps=cfg.projects||[];
+let h=`<button style="width:100%;margin-bottom:12px" onclick="openProj(null,'set')">＋ Nowy projekt</button>`;
+if(!ps.length)return h+'<p class="muted">Nie masz jeszcze projektów. Utwórz projekt i przypisuj do niego wpisy (w formularzu wpisu: „Projekt”).</p>';
+return h+ps.slice().sort((a,b)=>(a.done||0)-(b.done||0)).map(p=>{const st=projStats(p.id),sp=st.s.exp,pc=p.b?sp/p.b*100:0,col=pc>100?'var(--red)':pc>=80?'#d97706':'var(--ac)';
+return`<div class="card" style="cursor:pointer${p.done?';opacity:.65':''}" onclick="openProjDetail('${p.id}')"><div class="row"><h2 style="margin:0">${p.e||'📁'} ${esc(p.n)}${p.done?' <span class="faint">· zakończony</span>':''}</h2><span class="amt">${fmt(sp)} zł ›</span></div>
+<div class="faint" style="margin-top:4px">${st.l.length} wpisów${st.from?` · ${dmyy(st.from)} – ${dmyy(st.to)}`:''}${st.ref?` · zwroty ${fmt(st.ref)} zł`:''}</div>
+${p.b?`<div class="bar"><i style="width:${Math.min(100,pc)}%;background:${col}"></i></div><div class="faint" style="margin-top:3px">${pc>100?`budżet przekroczony o ${fmt(sp-p.b)} zł`:`budżet ${fmt(p.b)} zł · zostało ${fmt(p.b-sp)} zł`}</div>`:''}</div>`}).join('')}
+function openProjDetail(id){const p=projOf(id);if(!p)return;const st=projStats(id);const rc=Object.entries(st.by).filter(([,v])=>Math.abs(v)>0.004).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...rc.map(r=>r[1]));
+const bm={};flat(st.l).filter(t=>!CAT[t.c]?.inc).forEach(t=>{const k=t.d.slice(0,7);bm[k]=(bm[k]||0)-t.a});
+sheet(`<div class="row"><h2 style="margin:0">${p.e||'📁'} ${esc(p.n)}</h2><button class="small" onclick="closeSheet()">Zamknij</button></div>
+<div class="big" style="margin-top:6px">${fmt(st.s.exp)} zł</div><div class="faint">${st.l.length} wpisów${st.ref?` · po odjęciu zwrotów ${fmt(st.ref)} zł`:''}${p.b?` · budżet ${fmt(p.b)} zł`:''}</div>
+${rc.length?`<h2 style="margin-top:14px">Wg kategorii</h2>${rc.map(([c,v])=>`<div style="margin:6px 0"><div class="row"><span>${catOf(c).e} ${esc(catOf(c).n)}</span><span class="amt">${fmt(v)}</span></div><div class="bar"><i style="width:${Math.max(0,v)/mx*100}%;background:${catOf(c).c}"></i></div></div>`).join('')}`:''}
+${Object.keys(bm).length>1?`<h2 style="margin-top:14px">Wg miesięcy</h2>${Object.entries(bm).sort().map(([k,v])=>`<div class="row" style="padding:3px 0"><span>${mLabel(k)}</span><span class="amt">${fmt(v)}</span></div>`).join('')}`:''}
+<h2 style="margin-top:14px">Wpisy</h2>${st.l.sort((a,b)=>b.d.localeCompare(a.d)).map(t=>`<div class="tx" onclick="closeSheet();openEdit('${t.id}')"><div class="grow"><div class="ell">${esc(t.n||catOf(t.c).n)}</div><div class="faint">${dmyy(t.d)} · ${t.items?.length?'podzielone':esc(catOf(t.c).n)}</div></div><div class="amt ${t.a<0?'neg':'pos'}">${t.a<0?'−':'+'}${fmt(Math.abs(t.a))}</div></div>`).join('')}
+<button style="width:100%;margin-top:12px" onclick="openProj('${id}','set')">Edytuj projekt</button>`)}
+
+/* ===== porównanie miesięcy ===== */
+const CMP={a:'',b:'',cat:'',n:6,same:0};
+function allMonths(){const ds=allTx().map(t=>t.d).sort();const first=ds[0]?ds[0].slice(0,7):today().slice(0,7);return monthsIn(first+'-01',today()).reverse()}
+function expByCat(ym,maxDay){const o={};flat(allTx().filter(t=>t.d.startsWith(ym)&&(!maxDay||+t.d.slice(8)<=maxDay))).forEach(t=>{if(!CAT[t.c]?.inc)o[t.c]=(o[t.c]||0)-t.a});return o}
+function vCompare(){const ms=allMonths();if(!CMP.a)CMP.a=ms[0];if(!CMP.b)CMP.b=ms[1]||ms[0];
+const opt=sel=>ms.map(m=>`<option value="${m}" ${m===sel?'selected':''}>${mLabel(m)}</option>`).join('');
+const cur=today().slice(0,7),dd=+today().slice(8),partial=CMP.a===cur||CMP.b===cur,md=partial&&CMP.same?dd:0;
+const A=expByCat(CMP.a,md),B=expByCat(CMP.b,md),cats=[...new Set([...Object.keys(A),...Object.keys(B)])].filter(c=>Math.abs(A[c]||0)>0.004||Math.abs(B[c]||0)>0.004);
+const ta=Object.values(A).reduce((x,y)=>x+y,0),tb=Object.values(B).reduce((x,y)=>x+y,0);
+const rowsC=cats.map(c=>({c,a:A[c]||0,b:B[c]||0})).sort((x,y)=>Math.abs(y.a-y.b)-Math.abs(x.a-x.b));
+const dTxt=d=>`<span class="${d>0.004?'neg':d<-0.004?'pos':'faint'}">${d>0?'+':d<0?'−':''}${fmt(Math.abs(d))}</span>`;
+let h=`<div class="card"><h2>Miesiąc do miesiąca</h2><div class="grid2"><select onchange="CMP.a=this.value;render()">${opt(CMP.a)}</select><select onchange="CMP.b=this.value;render()">${opt(CMP.b)}</select></div>
+${partial?`<label class="row" style="margin-top:8px;justify-content:flex-start;gap:8px;font-size:14px"><input type="checkbox" style="width:20px;height:20px" ${CMP.same?'checked':''} onchange="CMP.same=this.checked?1:0;render()"> Porównaj tylko do ${dd}. dnia miesiąca</label><div class="faint">${mLabel(cur)} jeszcze trwa${CMP.same?'':' – drugi miesiąc liczony w całości'}.</div>`:''}
+<div class="row" style="margin-top:10px;font-weight:600"><span>Wydatki razem</span><span>${fmt(ta)} | ${fmt(tb)}</span></div><div class="row faint"><span>Różnica (pierwszy − drugi)</span><span>${dTxt(ta-tb)}</span></div>
+${rowsC.map(r=>`<div style="padding:6px 0;border-top:1px solid var(--bd)"><div class="row"><span>${catOf(r.c).e} ${esc(catOf(r.c).n)}</span><span>${dTxt(r.a-r.b)}</span></div><div class="row faint"><span>${MNs[+CMP.a.slice(5)-1]} ${fmt(r.a)}</span><span>${MNs[+CMP.b.slice(5)-1]} ${fmt(r.b)}</span></div></div>`).join('')||'<p class="faint">Brak wydatków w tych miesiącach.</p>'}
+<div class="faint" style="margin-top:6px">Kolejność: od największej zmiany. Czerwone = w pierwszym miesiącu wydano więcej.</div></div>`;
+/* trend */
+const N=CMP.n,months=ms.slice(0,N).reverse();const val=ym=>CMP.cat?(expByCat(ym)[CMP.cat]||0):Object.values(expByCat(ym)).reduce((x,y)=>x+y,0);
+const vals=months.map(val),mx=Math.max(1,...vals),avg=vals.reduce((x,y)=>x+y,0)/Math.max(1,vals.length);
+h+=`<div class="card"><h2>Trend</h2><select onchange="CMP.cat=this.value;render()"><option value="">Wszystkie wydatki</option>${CATS.filter(c=>!c.inc).map(c=>`<option value="${c.id}" ${CMP.cat===c.id?'selected':''}>${c.e} ${esc(c.n)}</option>`).join('')}</select>
+<div class="chips">${[2,3,6,12,24].map(n=>`<button class="chip ${CMP.n===n?'on':''}" onclick="CMP.n=${n};render()">${n} mies.</button>`).join('')}</div>
+${months.map((m,i)=>`<div style="margin:6px 0"><div class="row"><span>${mLabel(m)}</span><span class="amt">${fmt(vals[i])}</span></div><div class="bar"><i style="width:${Math.max(0,vals[i])/mx*100}%;background:${CMP.cat?catOf(CMP.cat).c:'var(--ac)'}"></i></div></div>`).join('')}
+<div class="faint" style="margin-top:6px">Średnio ${fmt(avg)} zł miesięcznie${months.length<N?` (dane od ${mLabel(months[0])})`:''}.</div></div>`;
+return h}
+
+
+/* ===== Puszka i Skarbonka – proste osobne konta ===== */
+const BOXES=[['puszka','Puszka','🫙'],['skarbonka','Skarbonka','🐷']];
+const boxName=b=>(BOXES.find(x=>x[0]===b)||[])[1]||b,boxIcon=b=>(BOXES.find(x=>x[0]===b)||[])[2]||'';
+function boxRows(b){return Object.values(rows).filter(r=>!r.x&&r.p?.k==='box'&&r.p.b===b).map(r=>Object.assign({id:r.id},r.p))}
+/* wpisy z konta głównego w kategorii DODATEK DO PODSTAWY zmniejszają Skarbonkę (pokazywane, nie zapisywane osobno) */
+function boxLinked(b){return b==='skarbonka'?allTx().filter(t=>t.c==='dodatek').map(t=>({id:t.id,d:t.d,a:-t.a,n:t.n||'Dodatek do podstawy',linked:1})):[]}
+function boxAll(b){return [...boxRows(b),...boxLinked(b)].sort((x,y)=>y.d.localeCompare(x.d)||(y.t||0)-(x.t||0))}
+const boxBal=b=>boxAll(b).reduce((a,t)=>a+t.a,0);
+const boxIn=(b,from,to)=>boxRows(b).filter(t=>t.a>0&&!t.tr&&t.d>=from&&t.d<=to).reduce((a,t)=>a+t.a,0);
+/* przychód = podstawa (konto główne bez DODATKU) + wpłaty do Skarbonki i Puszki */
+function incomeOf(from,to){const base=flat(allTx().filter(t=>t.d>=from&&t.d<=to)).filter(t=>CAT[t.c]?.inc&&t.c!=='dodatek').reduce((a,t)=>a+t.a,0);
+const sk=boxIn('skarbonka',from,to),pu=boxIn('puszka',from,to);return{base,sk,pu,total:base+sk+pu}}
+/* dwa salda: konto główne (z DODATKIEM, bo te pieniądze wpłynęły na konto) oraz razem z Puszką i Skarbonką */
+function balances(list,from,to){const m=sums(list),dod=flat(list).filter(t=>t.c==='dodatek').reduce((a,t)=>a+t.a,0);
+let bnet=0,bout=0;for(const b of ['puszka','skarbonka'])for(const t of boxRows(b))if(t.d>=from&&t.d<=to){bnet+=t.a;if(t.a<0&&!t.tr)bout-=t.a}
+const IN=incomeOf(from,to);return{exp:m.exp,mainInc:m.inc,mainBal:m.bal,IN,boxOut:bout,allBal:m.bal+bnet-dod}}
+const sgn=v=>`<b class="${v<0?'neg':'pos'}">${v<0?'−':'+'}${fmt(Math.abs(v))}</b>`;
+function boxTiles(){return BOXES.map(([b,n,e])=>{const bal=boxBal(b);return`<div class="card" style="cursor:pointer;padding:14px 16px" onclick="go('box:${b}')"><div class="row"><span style="font-size:17px">${e} <b>${n}</b></span><span class="amt ${bal<0?'neg':''}" style="font-size:18px">${bal<0?'−':''}${fmt(Math.abs(bal))} zł ›</span></div></div>`}).join('')}
+function vBox(){const b=view.slice(4),l=boxAll(b),bal=boxBal(b);const by={};l.forEach(t=>(by[t.d]=by[t.d]||[]).push(t));
+return`<div class="month"><button onclick="go('start')" aria-label="Wróć">‹</button><h1>${boxIcon(b)} ${boxName(b)}</h1><span style="width:40px"></span></div>
+<div class="card"><div class="muted">Saldo</div><div class="big ${bal<0?'neg':''}">${bal<0?'−':''}${fmt(Math.abs(bal))} zł</div>
+<div class="grid2" style="margin-top:12px"><button class="primary" style="height:50px" onclick="openBox('${b}',null,1)">＋ Wpłata</button><button style="height:50px" onclick="openBox('${b}',null,0)">− Wypłata</button></div><button style="width:100%;margin-top:8px" onclick="openTransfer('${b}')">⇄ Przenieś do ${boxNameTo(otherBox(b))}</button>
+${b==='skarbonka'?'<div class="faint" style="margin-top:8px">Wpisy z konta głównego w kategorii „DODATEK DO PODSTAWY” zmniejszają saldo Skarbonki.</div>':''}</div>
+${Object.keys(by).length?Object.entries(by).map(([d,ls])=>`<div class="day"><span>${dmyy(d)}</span></div><div class="card" style="padding:4px 14px">${ls.map(t=>`<div class="tx" onclick="${t.linked?`openEdit('${t.id}')`:t.tr?`openTransfer('${b}','${t.g}')`:`openBox('${b}','${t.id}')`}"><div class="grow"><div class="ell">${t.tr?(t.a<0?'⇄ Do '+boxNameTo(t.tr):boxNameFrom(t.tr))+(t.n?' · '+esc(t.n):''):esc(t.n||(t.a>0?'Wpłata':'Wypłata'))}</div>${t.linked?'<div class="faint">z konta głównego · DODATEK DO PODSTAWY</div>':t.tr?'<div class="faint">przeniesienie środków</div>':''}</div><div class="amt ${t.a<0?'neg':'pos'}">${t.a<0?'−':'+'}${fmt(Math.abs(t.a))}</div></div>`).join('')}</div>`).join(''):'<p class="muted" style="margin-top:16px">Brak wpisów.</p>'}`}
+
+const otherBox=b=>b==='puszka'?'skarbonka':'puszka';
+const boxNameTo=b=>b==='puszka'?'Puszki':'Skarbonki',boxNameFrom=b=>b==='puszka'?'⇄ Z Puszki':'⇄ Ze Skarbonki';
+let TRF={};
+function openTransfer(from,g){if(g){const pr=Object.entries(rows).filter(([,r])=>!r.x&&r.p?.k==='box'&&r.p.g===g);const out=pr.find(([,r])=>r.p.a<0);if(!out)return;
+TRF={g,from:out[1].p.b,a:Math.abs(out[1].p.a),n:out[1].p.n||'',d:out[1].p.d,ids:pr.map(([id])=>id)}}else TRF={g:null,from,a:0,n:'',d:today(),ids:[]};renderTransfer();setTimeout(()=>document.getElementById('tra')?.focus(),50)}
+function keepTRF(){const g=i=>document.getElementById(i);if(g('tra')){TRF.a=parseAmt(g('tra').value);TRF.n=g('trn').value;TRF.d=g('trd').value||today()}}
+function renderTransfer(){const to=otherBox(TRF.from),bal=boxBal(TRF.from)+(TRF.g?TRF.a:0);
+sheet(`<h2>⇄ Przeniesienie środków</h2><div class="row" style="margin:6px 0 10px"><span><b>${boxIcon(TRF.from)} ${boxName(TRF.from)}</b> → <b>${boxIcon(to)} ${boxName(to)}</b></span><button class="small" onclick="keepTRF();TRF.from=otherBox(TRF.from);renderTransfer()">Zamień ⇅</button></div>
+<div class="faint">Dostępne w ${boxName(TRF.from)}: ${fmt(bal)} zł</div>
+<input id="tra" class="amtin" inputmode="decimal" placeholder="0,00" value="${TRF.a?String(TRF.a).replace('.',','):''}"><input id="trn" style="margin-top:12px" placeholder="Opis (opcjonalnie)" value="${esc(TRF.n)}"><input id="trd" type="date" style="margin-top:8px" value="${TRF.d}">
+<div class="faint" style="margin-top:6px">Przeniesienie nie zmienia przychodu ani salda razem – tylko przesuwa pieniądze.</div>
+<div id="trerr" class="neg" style="font-size:13px;margin-top:6px"></div><div class="grid2" style="margin-top:10px">${TRF.g?'<button class="del" onclick="delTransfer()">Usuń</button>':'<button onclick="closeSheet()">Anuluj</button>'}<button class="primary" onclick="saveTransfer()">Przenieś</button></div>`)}
+function saveTransfer(){keepTRF();if(!TRF.a){document.getElementById('trerr').textContent='Wpisz kwotę';return}
+const g=TRF.g||'g'+Date.now().toString(36),to=otherBox(TRF.from),t=Date.now(),n=TRF.n.trim();
+const ids=TRF.ids.length===2?TRF.ids:[uid(),uid()];const outId=TRF.g?ids.find(id=>rows[id].p.a<0):ids[0],inId=ids.find(id=>id!==outId);
+put(outId,{k:'box',b:TRF.from,a:-TRF.a,tr:to,g,d:TRF.d,n,t});put(inId,{k:'box',b:to,a:TRF.a,tr:TRF.from,g,d:TRF.d,n,t:t+1});
+closeSheet();render();toast(`Przeniesiono ${fmt(TRF.a)} zł do ${boxNameTo(to)}`)}
+function delTransfer(){const back=[];for(const id of TRF.ids){const r=rows[id];if(r){back.push([id,clone(r.p)]);put(id,r.p,true)}}closeSheet();render();showUndo('Usunięto przeniesienie',()=>undoRestore(back))}
+
+let BX={};
+function openBox(b,id,inc){const r=id?rows[id]?.p:null;BX=r?{b,id,inc:r.a>0?1:0,a:Math.abs(r.a),n:r.n||'',d:r.d}:{b,id:null,inc:inc?1:0,a:0,n:'',d:today()};renderBoxForm();setTimeout(()=>document.getElementById('bxa')?.focus(),50)}
+function keepBX(){const g=i=>document.getElementById(i);if(g('bxa')){BX.a=parseAmt(g('bxa').value);BX.n=g('bxn').value;BX.d=g('bxd').value||today()}}
+function renderBoxForm(){sheet(`<h2>${boxIcon(BX.b)} ${boxName(BX.b)}</h2><div class="seg"><button class="${BX.inc?'on':''}" onclick="keepBX();BX.inc=1;renderBoxForm()">Wpłata</button><button class="${!BX.inc?'on':''}" onclick="keepBX();BX.inc=0;renderBoxForm()">Wypłata</button></div>
+<input id="bxa" class="amtin" inputmode="decimal" placeholder="0,00" value="${BX.a?String(BX.a).replace('.',','):''}"><input id="bxn" style="margin-top:12px" placeholder="Opis (opcjonalnie)" value="${esc(BX.n)}"><input id="bxd" type="date" style="margin-top:8px" value="${BX.d}">
+<div id="bxerr" class="neg" style="font-size:13px;margin-top:6px"></div><div class="grid2" style="margin-top:10px">${BX.id?'<button class="del" onclick="delBox()">Usuń</button>':'<button onclick="closeSheet()">Anuluj</button>'}<button class="primary" onclick="saveBox()">Zapisz</button></div>`)}
+function saveBox(){keepBX();if(!BX.a){document.getElementById('bxerr').textContent='Wpisz kwotę';return}
+const o={k:'box',b:BX.b,d:BX.d,a:(BX.inc?1:-1)*BX.a,n:BX.n.trim(),t:BX.id?(rows[BX.id]?.p?.t||Date.now()):Date.now()};put(BX.id||uid(),o);closeSheet();render();toast('Zapisano')}
+function delBox(){const id=BX.id,r=rows[id];if(!r)return;const p=clone(r.p);put(id,r.p,true);closeSheet();render();showUndo('Usunięto wpis',()=>undoRestore([[id,p]]))}
+
+/* ===== analiza za okres ===== */
+const AN={p:'month',from:'',to:'',mode:'per'};
+function anPreset(p){const t=today(),y=+t.slice(0,4),m=+t.slice(5,7);AN.p=p;
+if(p==='month'){AN.from=t.slice(0,7)+'-01';AN.to=t.slice(0,7)+'-'+pad(dim(y,m))}
+else if(p==='prev'){const py=m===1?y-1:y,pm=m===1?12:m-1;AN.from=py+'-'+pad(pm)+'-01';AN.to=py+'-'+pad(pm)+'-'+pad(dim(py,pm))}
+else if(p==='3m'){const d=new Date(y,m-3,1);AN.from=toIso(d);AN.to=t.slice(0,7)+'-'+pad(dim(y,m))}
+else if(p==='year'){AN.from=y+'-01-01';AN.to=y+'-12-31'}
+else if(p==='30d'){AN.from=addDays(t,-29);AN.to=t}}
+anPreset('month');
+function anSet(){const f=document.getElementById('af').value,t=document.getElementById('at').value;if(!f||!t)return;AN.p='custom';AN.from=f<=t?f:t;AN.to=f<=t?t:f;render()}
+function inRange(from,to){return allTx().filter(t=>t.d>=from&&t.d<=to&&(!who||t.by===who))}
+function pctTxt(cur,prev){if(!prev)return'';const d=(cur-prev)/prev*100;return` <span class="${d>0?'neg':'pos'}" style="font-size:12px">${d>0?'+':''}${Math.round(d)}%</span>`}
+function vAn(){const seg=`<div class="seg">${[['per','Okres'],['cmp','Porównanie'],['pj','Projekty']].map(([k,l])=>`<button class="${AN.mode===k?'on':''}" onclick="AN.mode='${k}';render()">${l}</button>`).join('')}</div>`;
+if(AN.mode==='cmp')return seg+vCompare();if(AN.mode==='pj')return seg+vProjects();return seg+vPeriod()}
+function vPeriod(){const {from,to}=AN,len=daysBetween(from,to),pTo=addDays(from,-1),pFrom=addDays(from,-len);
+const list=inRange(from,to),fl=flat(list),s=sums(list),pl=inRange(pFrom,pTo),ps=sums(pl),pfl=flat(pl),BL=balances(list,from,to),IN=BL.IN;
+const presets=[['month','Ten miesiąc'],['prev','Poprzedni'],['30d','30 dni'],['3m','3 miesiące'],['year','Ten rok']];
+let h=`<div class="chips" style="margin-top:0">${presets.map(([k,l])=>`<button class="chip ${AN.p===k?'on':''}" onclick="anPreset('${k}');render()">${l}</button>`).join('')}</div>
+<div class="grid2" style="margin-bottom:10px"><input type="date" id="af" value="${from}" onchange="anSet()"><input type="date" id="at" value="${to}" onchange="anSet()"></div>`+whoBar();
+if(!fl.length)return h+'<p class="muted">Brak wpisów w tym okresie.</p>';
+const expE=fl.filter(t=>!CAT[t.c]?.inc),incE=fl.filter(t=>CAT[t.c]?.inc&&t.c!=='dodatek');
+const effDays=Math.max(1,Math.min(len,daysBetween(from,today()<to?today():to)));
+h+=`<div class="card"><div class="muted">${dmyy(from)} – ${dmyy(to)} · ${len} ${len===1?'dzień':'dni'}</div>
+<div class="grid2" style="margin-top:8px"><div><div class="muted">Wydatki</div><div style="font-size:20px;font-weight:600">${fmt(s.exp)}${pctTxt(s.exp,ps.exp)}</div></div><div><div class="muted">Wpływy na konto</div><div style="font-size:20px;font-weight:600" class="pos">${fmt(BL.mainInc)}</div></div></div>
+<div class="grid2" style="margin-top:8px"><div><div class="muted">Saldo konta</div><div style="font-weight:600">${sgn(BL.mainBal)}</div></div><div><div class="muted">Średnio dziennie</div><div style="font-weight:600">${fmt(s.exp/effDays)}</div></div></div>
+<div class="grid2" style="margin-top:8px"><div><div class="faint">Przychód razem</div><div class="pos">${fmt(IN.total)}</div></div><div><div class="faint">Saldo razem (z Puszką i Skarbonką)</div><div>${sgn(BL.allBal)}</div></div></div>
+<div class="faint" style="margin-top:8px">${list.length} wpisów${ps.exp?` · poprzedni okres (${dmy(pFrom)}–${dmy(pTo)}): ${fmt(ps.exp)} zł wydatków`:''}</div></div>`;
+/* trend */
+const byMonth=len>62,b={};expE.forEach(t=>{const k=byMonth?t.d.slice(0,7):t.d;b[k]=(b[k]||0)-t.a});
+const keys=[];if(byMonth){let d=new Date(from.slice(0,7)+'-01T12:00');while(toIso(d).slice(0,7)<=to.slice(0,7)){keys.push(toIso(d).slice(0,7));d.setMonth(d.getMonth()+1)}}else{for(let d=from;d<=to;d=addDays(d,1))keys.push(d)}
+const mx=Math.max(1,...keys.map(k=>b[k]||0)),step=Math.ceil(keys.length/8);
+h+=`<div class="card"><h2>Wydatki ${byMonth?'miesięcznie':'dziennie'}</h2><div style="display:flex;align-items:flex-end;gap:2px;height:110px">${keys.map(k=>`<div title="${k}: ${fmt(b[k]||0)}" style="flex:1;background:var(--ac);opacity:${b[k]?1:.15};height:${Math.max(2,(b[k]||0)/mx*100)}%;border-radius:3px 3px 0 0"></div>`).join('')}</div>
+<div style="display:flex;gap:2px;margin-top:4px">${keys.map((k,i)=>`<div class="faint" style="flex:1;text-align:center;font-size:10px;overflow:visible;white-space:nowrap">${i%step===0?(byMonth?MNs[+k.slice(5)-1]:k.slice(8)):''}</div>`).join('')}</div>
+<div class="faint" style="margin-top:6px">Najwięcej: ${(()=>{const t=Object.entries(b).sort((a,c)=>c[1]-a[1])[0];return t?(byMonth?MN[+t[0].slice(5)-1]:dmy(t[0]))+' – '+fmt(t[1])+' zł':''})()}</div></div>`;
+/* kategorie */
+const by={},cnt={},pb={},ref={};expE.forEach(t=>{by[t.c]=(by[t.c]||0)-t.a;cnt[t.c]=(cnt[t.c]||0)+1;if(t.a>0)ref[t.c]=(ref[t.c]||0)+t.a});pfl.filter(t=>!CAT[t.c]?.inc).forEach(t=>{pb[t.c]=(pb[t.c]||0)-t.a});
+const rc=Object.entries(by).filter(([,v])=>Math.abs(v)>0.004).sort((a,c)=>c[1]-a[1]),max=Math.max(1,...rc.map(r=>r[1]));
+h+=`<div class="card"><h2>Wydatki wg kategorii</h2>${rc.map(([c,v])=>{const C=catOf(c),p=pb[c]||0,d=v-p;return`<div style="margin:10px 0;cursor:pointer" onclick="openCatList('${c}')"><div class="row"><span>${C.e} ${esc(C.n)} <span class="faint">${cnt[c]}×</span></span><span class="amt">${fmt(v)} ›</span></div><div class="bar"><i style="width:${Math.max(0,v)/max*100}%;background:${C.c}"></i></div><div class="faint" style="margin-top:3px">${monthsIn(from,to).length===1&&cfg.budgets[c]?`<span style="color:${v>cfg.budgets[c]?'var(--red)':v>=0.8*cfg.budgets[c]?'#d97706':'inherit'}">limit ${fmt(cfg.budgets[c])} (${Math.round(v/cfg.budgets[c]*100)}%)</span> · `:''}${ref[c]?`wydano ${fmt(v+ref[c])}, zwroty ${fmt(ref[c])} · `:''}${s.exp?Math.round(v/s.exp*100):0}% wydatków${pfl.length?` · poprz. okres <span class="${d>0?'neg':'pos'}">${d>0?'+':'−'}${fmt(Math.abs(d))}</span>`:''}</div></div>`}).join('')}<div class="faint">Dotknij kategorii, żeby zobaczyć wpisy.</div></div>`;
+if(incE.length||IN.sk||IN.pu){const ib={};incE.forEach(t=>ib[t.c]=(ib[t.c]||0)+t.a);h+=`<div class="card"><h2>Przychód</h2>${Object.entries(ib).sort((a,c)=>c[1]-a[1]).map(([c,v])=>`<div class="row" style="padding:5px 0;cursor:pointer" onclick="openCatList('${c}')"><span>${catOf(c).e} ${esc(catOf(c).n)}</span><span class="amt pos">${fmt(v)} ›</span></div>`).join('')}${IN.sk?`<div class="row" style="padding:5px 0"><span>🐷 Wpłaty do Skarbonki</span><span class="amt pos">${fmt(IN.sk)}</span></div>`:''}${IN.pu?`<div class="row" style="padding:5px 0"><span>🫙 Wpłaty do Puszki</span><span class="amt pos">${fmt(IN.pu)}</span></div>`:''}<div class="faint" style="margin-top:6px">DODATEK DO PODSTAWY nie liczy się do przychodu – to pieniądze ze Skarbonki.</div></div>`}
+/* stałe vs zmienne */
+const fixed=-expE.filter(t=>t.r).reduce((a,t)=>a+t.a,0);let declE=0,unk=0;for(const ym of monthsIn(from,to))for(const r of cfg.recurring||[]){if(recSign(r)>0)continue;const a=amountFor(r,ym);if(a==null)unk++;else declE+=Math.abs(a)}
+h+=`<div class="card"><h2>Stałe i zmienne</h2><div class="row"><span>Stałe płatności</span><span class="amt">${fmt(fixed)} <span class="faint">${s.exp?Math.round(fixed/s.exp*100):0}%</span></span></div><div class="row" style="margin-top:4px"><span>Pozostałe wydatki</span><span class="amt">${fmt(s.exp-fixed)}</span></div>${declE||unk?`<div class="faint" style="margin-top:8px">Zaplanowane stałe wydatki w tym okresie: ${fmt(declE)} zł${unk?` (bez kwoty w ${unk} przypadkach)`:''}. Powyżej liczą się tylko faktycznie dodane wpisy.</div>`:''}</div>`;
+/* jedzenie w pracy */
+if(CAT.praca){const pr=expE.filter(t=>t.c==='praca');if(pr.length){const dd=new Set(pr.map(t=>t.d)).size,sm=-pr.reduce((a,t)=>a+t.a,0);h+=`<div class="card"><h2>${CAT.praca.e} ${esc(CAT.praca.n)}</h2><div>${fmt(sm)} zł · ${pr.length} płatności · dni z zakupem: ${dd}</div><div class="muted">Średnio ${fmt(sm/dd)} zł dziennie · ok. ${Math.round(sm/dd*21*12).toLocaleString('pl-PL')} zł rocznie</div></div>`}}
+/* sklepy */
+const merch={};list.filter(t=>t.a<0).forEach(t=>{const k=(t.n||'').trim()||catOf(t.c).n;merch[k]=(merch[k]||0)-t.a});
+const top=Object.entries(merch).sort((a,c)=>c[1]-a[1]).slice(0,8);
+h+=`<div class="card"><h2>Najwięcej wydane na</h2>${top.map(([n,v])=>`<div class="row" style="padding:4px 0"><span class="ell">${esc(n)}</span><span class="amt">${fmt(v)}</span></div>`).join('')}</div>`;
+h+=`<button style="width:100%" onclick="copyCsvRange()">Kopiuj okres jako CSV</button>`;
+return h}
+function openCatList(c){const C=catOf(c);const l=flat(inRange(AN.from,AN.to)).filter(t=>t.c===c).sort((a,b)=>b.d.localeCompare(a.d));const sm=l.reduce((a,t)=>a+t.a,0);
+sheet(`<div class="row"><h2 style="margin:0">${C.e} ${esc(C.n)}</h2><button class="small" onclick="closeSheet()">Zamknij</button></div><div class="muted" style="margin:4px 0 8px">${dmyy(AN.from)} – ${dmyy(AN.to)} · ${l.length} poz. · ${fmt(Math.abs(sm))} zł</div>
+${l.map(t=>`<div class="tx" onclick="closeSheet();openEdit('${t.id}')"><div class="grow"><div class="ell">${esc(t.p?t.p+': '+t.n:t.n||C.n)}</div><div class="faint">${dmyy(t.d)}</div></div><div class="amt ${t.a<0?'neg':'pos'}">${t.a<0?'−':'+'}${fmt(Math.abs(t.a))}</div></div>`).join('')}`)}
+
+/* ===== ustawienia ===== */
+function seedBanner(){return meta&&meta.seed?`<div class="banner" style="background:#fef3c7;color:#92400e">⚠️ W skrypcie nadal jest plik <b>seed</b> z niezaszyfrowanymi danymi z października. Usuń go: Apps Script → plik <b>seed</b> → ⋮ → Usuń, potem Wdróż → Nowa wersja.</div>`:''}
+function vSet(){const catRows=t=>CATS.filter(c=>!!c.inc===t).map(c=>`<div class="tx" onclick="openCat('${c.id}')"><div class="ic" style="background:${c.c}22">${c.e}</div><div class="grow">${esc(c.n)}</div><span class="faint">${cfg.budgets[c.id]?'limit '+fmt(cfg.budgets[c.id])+' ':''}›</span></div>`).join('');
+return seedBanner()+`<div class="card"><h2>Budżet miesięczny</h2><input inputmode="decimal" placeholder="np. 9000" value="${cfg.budget||''}" onchange="cfg.budget=parseAmt(this.value)||0;saveCfg();toast('Zapisano')"><div class="faint" style="margin-top:6px">Puste = bez paska budżetu.</div></div>
+<div class="card"><h2>Kategorie wydatków</h2>${catRows(false)}<h2 style="margin-top:14px">Kategorie wpływów</h2>${catRows(true)}<div class="faint" style="margin-top:6px">Każdą kategorię wybierzesz przy wydatku i przy wpływie. Zwrot w kategorii wydatków zmniejsza wydatki tej kategorii.</div><button style="width:100%;margin-top:8px" onclick="openCat()">＋ Dodaj kategorię</button></div>
+<div class="card"><h2>Stałe płatności</h2>${(cfg.recurring||[]).map((r,i)=>`<div class="tx" onclick="openRec(${i})"><div class="ic">${catOf(r.c).e}</div><div class="grow"><div class="ell">${esc(r.n)}</div><div class="faint">${r.day}. dnia miesiąca · ${esc(catOf(r.c).n)}${r.var?' · kwota różna co miesiąc':''}</div></div><span class="amt ${recSign(r)<0?'neg':'pos'}">${(a=>a==null?'?':(recSign(r)<0?'−':'+')+(isEst(r,today().slice(0,7))?'~':'')+fmt(Math.abs(a)))(amountFor(r,today().slice(0,7)))}</span></div>`).join('')||'<p class="faint">Brak.</p>'}
+<button style="width:100%;margin-top:8px" onclick="openRec()">＋ Dodaj stałą płatność</button><div class="faint" style="margin-top:6px">Nic nie dodaje się samo. Służą do statystyk i podglądu, co już zeszło z konta. Wpis z taką samą kwotą zostanie oznaczony jako stała płatność (możesz to zmienić w edycji wpisu).</div></div>
+<div class="card"><h2>Projekty</h2>${(cfg.projects||[]).map(p=>`<div class="tx" onclick="openProj('${p.id}','set')"><div class="ic">${p.e||'📁'}</div><div class="grow">${esc(p.n)}${p.done?' <span class="faint">· zakończony</span>':''}</div><span class="faint">${p.b?'budżet '+fmt(p.b)+' ':''}›</span></div>`).join('')||'<p class="faint">Brak. Koszty projektu zobaczysz w Analizie → Projekty.</p>'}<button style="width:100%;margin-top:8px" onclick="openProj(null,'set')">＋ Nowy projekt</button></div>
+<div class="card"><h2>Skróty na ekranie startowym</h2>${cfg.shortcuts.map((s,i)=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--bd)"><span>${catOf(s.c).e} ${esc(s.n)}</span><button class="small del" onclick="delSc(${i})" aria-label="Usuń">✕</button></div>`).join('')}
+${cfg.shortcuts.length<6?'<button style="width:100%;margin-top:8px" onclick="openSc()">＋ Dodaj skrót</button>':''}</div>
+<div class="card"><h2>Zapamiętane sklepy</h2>${Object.entries(cfg.rules).sort().map(([k,c])=>`<div class="tx" onclick="openRule(${jsq(k)})"><div class="grow ell">${esc(k)}</div><span class="faint">${catOf(c).e} ${esc(catOf(c).n)} ›</span></div>`).join('')||'<p class="faint">Brak.</p>'}
+<button style="width:100%;margin-top:8px" onclick="openRule()">＋ Dodaj sklep</button><div class="faint" style="margin-top:6px">Wpis, którego opis zawiera tę nazwę, dostanie wybraną kategorię.</div></div>
+${Object.keys(cfg.irules).length?`<div class="card"><h2>Zapamiętane produkty z paragonów</h2>${Object.entries(cfg.irules).sort().map(([k,c])=>`<div class="row" style="padding:5px 0;border-top:1px solid var(--bd)"><span class="ell">${esc(k)} → ${esc(catOf(c).n)}</span><button class="small del" onclick="delIRule(${jsq(k)})" aria-label="Usuń">✕</button></div>`).join('')}</div>`:''}
+<div class="card"><h2>Eksport</h2><button style="width:100%" onclick="copyCsv()">Kopiuj ${MN[+month.slice(5)-1].toLowerCase()} jako CSV</button><div class="faint" style="margin-top:6px">Wklej do Excela lub arkusza. Dowolny okres skopiujesz w Analizie.</div></div>
+${bkCard()}
+<div class="card"><h2>Bezpieczeństwo</h2>${bioOk()?(bioGet()?'<div class="row" style="margin-bottom:8px"><span>👆 Odcisk palca: <b class="pos">włączony</b></span><button class="small" onclick="disableBio()">Wyłącz</button></div>':'<button style="width:100%;margin-bottom:8px" onclick="enableBio(this)">👆 Włącz odblokowanie odciskiem palca</button>'):''}<button style="width:100%" onclick="openChangePw()">Zmień hasło</button><button style="width:100%;margin-top:8px" onclick="openNewCode()">Wyślij nowy kod odzyskiwania</button></div>
+<button style="width:100%" onclick="lockApp()">🔒 Zablokuj teraz</button>`}
+const jsq=s=>JSON.stringify(String(s)).replace(/"/g,'&quot;');
+function delSc(i){cfg.shortcuts.splice(i,1);saveCfg();render()}
+function delIRule(k){delete cfg.irules[k];saveCfg();render()}
+function csvOf(list){const r=[['data','kwota','kategoria','opis']].concat(flat(list).sort((a,b)=>a.d.localeCompare(b.d)).map(t=>[t.d,String(Math.round(t.a*100)/100).replace('.',','),catOf(t.c).n,((t.p?t.p+': ':'')+(t.n||'')).replace(/;/g,',')]));return r.map(x=>x.join(';')).join('\n')}
+async function copyText(s){try{await navigator.clipboard.writeText(s);toast('Skopiowano');return}catch(e){}
+try{const ta=document.createElement('textarea');ta.value=s;ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();if(ok){toast('Skopiowano');return}}catch(e){}
+sheet(`<div class="row"><h2 style="margin:0">Skopiuj ręcznie</h2><button class="small" onclick="closeSheet()">Zamknij</button></div><p class="muted">Przeglądarka zablokowała schowek. Przytrzymaj tekst → Zaznacz wszystko → Kopiuj.</p><textarea readonly style="width:100%;height:50vh;font:12px ui-monospace,monospace;border:1px solid var(--bd);border-radius:10px;padding:8px;background:var(--card);color:var(--tx)">${esc(s)}</textarea>`);setTimeout(()=>{const t=document.querySelector('.sheet textarea');t&&t.select()},50)}
+function copyCsv(){copyText(csvOf(txOfMonth(month)))}
+function copyCsvRange(){copyText(csvOf(inRange(AN.from,AN.to)))}
+
+/* ===== formularze ===== */
+function sheet(html){if(K&&!navArmed)navPush();document.getElementById('layer').innerHTML=`<div class="sheetbg" onclick="if(event.target===this)closeSheet()"><div class="sheet">${html}</div></div>`}
+function closeSheet(){document.getElementById('layer').innerHTML=''}
+function numStr(s){s=String(s).replace(/[\s\u00a0]|zł|pln/gi,'').replace(/[−–]/,'-');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if((s.match(/\./g)||[]).length>1)s=s.replace(/\.(?=.*\.)/g,'');return s}
+function parseAmt(s){const v=parseFloat(numStr(s));return isNaN(v)?0:Math.abs(v)}
+function parseSigned(s){const v=parseFloat(numStr(s));return isNaN(v)?0:v}
+const r2=n=>Math.round(n*100)/100;
+let F={};
+function catSorted(inc){return inc==null?CATS:[...CATS.filter(c=>!!c.inc===!!inc),...CATS.filter(c=>!!c.inc!==!!inc)]}
+function catChips(sel,fn,inc,ret){return`<div class="chips">${catSorted(inc).map(c=>`<button class="chip ${c.id===sel?'on':''}" onclick="${fn}('${c.id}')">${c.e} ${esc(c.n)}</button>`).join('')}${ret?`<button class="chip" style="border:1px dashed var(--ac);color:var(--ac);background:none" onclick="newCatFrom('${ret}')">＋ Nowa</button>`:''}</div>`}
+function catOptions(sel,inc){return catSorted(inc).map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${c.e} ${esc(c.n)}</option>`).join('')}
+function formHtml(){const names=[...new Set(allTx().map(t=>t.n).filter(Boolean))].slice(0,200),split=F.items&&F.items.length;
+const isum=split?r2(F.items.reduce((a,i)=>a+i.a,0)):0;
+return`<div class="seg"><button class="${!F.inc?'on':''}" onclick="keepF();F.inc=0;reF()">Wydatek</button><button class="${F.inc?'on':''}" onclick="keepF();F.inc=1;reF()">Wpływ</button></div>
+<input id="fa" class="amtin" inputmode="decimal" placeholder="0,00" value="${F.a?String(F.a).replace('.',','):''}" oninput="F.a=parseAmt(this.value)">
+<input id="fn" style="margin-top:12px" placeholder="Opis, np. Biedronka" list="nl" value="${esc(F.n||'')}" oninput="F.n=this.value;if(!F.cTouched&&!(F.items&&F.items.length)){const g=guessCat(this.value);if(g&&g!==F.c){F.c=g;document.getElementById('cc').innerHTML=catChips(F.c,'setC',F.inc,'form')}}"><datalist id="nl">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+${split?`<div class="card" style="margin:10px 0;padding:12px"><div class="row"><b>🧾 Podzielone na ${F.items.length} poz.</b><span class="amt">${fmt(Math.abs(isum))}</span></div><div class="faint" style="margin:4px 0 8px">Każda pozycja liczy się w swojej kategorii, sam wpis nie ma kategorii.</div><div class="grid2"><button class="small" onclick="openSplit()">Edytuj pozycje</button><button class="small del" onclick="keepF();F.items=null;reF()">Usuń podział</button></div></div>`
+:`<div id="cc">${catChips(F.c,'setC',F.inc,'form')}</div><button class="small" style="width:100%;margin-bottom:8px" onclick="openSplit()">🧾 Paragon / podział na pozycje</button>`}
+${(cfg.recurring||[]).length?`<select id="frec" style="margin-bottom:8px" onchange="keepF();setRecF(this.value)"><option value="">Zwykły wpis (nie stała płatność)</option>${cfg.recurring.map(r=>`<option value="${r.id}" ${F.r===r.id?'selected':''}>Stała: ${esc(r.n)} (${(a=>a==null?'kwota zmienna':fmt(Math.abs(a)))(amountFor(r,(F.d||today()).slice(0,7)))})</option>`).join('')}</select>`:''}
+<select id="fpj" style="margin-bottom:8px" onchange="keepF();if(this.value==='__new'){newProjFrom()}else{F.pj=this.value}"><option value="">Bez projektu</option>${(cfg.projects||[]).filter(p=>!p.done||p.id===F.pj).map(p=>`<option value="${p.id}" ${F.pj===p.id?'selected':''}>Projekt: ${p.e||'📁'} ${esc(p.n)}</option>`).join('')}<option value="__new">＋ Nowy projekt…</option></select>
+<input type="date" value="${F.d}" onchange="F.d=this.value||today()">
+<div id="ferr" class="neg" style="font-size:13px;margin-top:6px"></div>
+<div class="grid2" style="margin-top:10px">${F.id?'<button class="del" onclick="doDel()">Usuń</button>':'<button onclick="closeSheet()">Anuluj</button>'}<button class="primary" onclick="doSave()">Zapisz</button></div>`}
+function keepF(){const a=document.getElementById('fa'),n=document.getElementById('fn');if(a)F.a=parseAmt(a.value);if(n)F.n=n.value}
+function reF(){sheet(formHtml())}
+function setRecF(id){F.r=id;F.rTouched=1;const r=(cfg.recurring||[]).find(x=>x.id===id);if(r){const a=amountFor(r,(F.d||today()).slice(0,7));if(!F.n)F.n=r.n;if(!F.a&&a!=null)F.a=Math.abs(a);if(!(F.items&&F.items.length)){F.inc=recSign(r)>0?1:0;F.c=r.c;F.cTouched=1}}reF()}
+function setC(c){F.c=c;F.cTouched=1;document.getElementById('cc').innerHTML=catChips(F.c,'setC',F.inc,'form')}
+function openAdd(pre){F=Object.assign({inc:0,d:today(),c:null,n:'',a:0,items:null,r:'',pj:''},pre||{});sheet(formHtml());setTimeout(()=>document.getElementById('fa')?.focus(),50)}
+function quick(i){const s=cfg.shortcuts[i];openAdd({n:s.n,c:s.c,a:lastAmt(s.n)||0,cTouched:1});setTimeout(()=>{const a=document.getElementById('fa');if(a){a.focus();a.select()}},60)}
+function openEdit(id){const r=rows[id];if(!r||r.x)return;const t=r.p;F={id,old:clone(t),inc:t.a>0?1:0,d:t.d,c:t.c,n:t.n,a:Math.abs(t.a),by:t.by,cTouched:1,items:t.items?clone(t.items):null,r:t.r||'',pj:t.pj||''};sheet(formHtml())}
+function doSave(){keepF();const e=document.getElementById('ferr');const split=F.items&&F.items.length;
+let a=F.a;if(!a&&split)a=Math.abs(r2(F.items.reduce((s,i)=>s+i.a,0)));if(!a){e.textContent='Wpisz kwotę';return}
+const sign=F.inc?1:-1;let c=split?'':(F.c||guessCat(F.n)||(F.inc?'wplyw':'inne'));
+const t=F.id?Object.assign(clone(F.old),{d:F.d,a:sign*a,c,n:(F.n||'').trim()}):{d:F.d,a:sign*a,c,n:(F.n||'').trim(),s:'man'};
+if(split)t.items=F.items.map(i=>({n:i.n,a:i.a,c:i.c}));else delete t.items;
+if(F.r)t.r=F.r;else if(F.rTouched)delete t.r;if(F.pj)t.pj=F.pj;else delete t.pj;if(t.s==='auto')t.s='man';
+if(F._learn){Object.assign(cfg.irules,F._learn);F._learn=null;saveCfg()}
+if(F.id){updTx(F.id,t);if(!split&&F.n&&c!==F.old.c)learn(F.n,c)}else{addTx(t,F.rTouched);if(!split&&F.n&&F.c&&guessCat(F.n)!==F.c)learn(F.n,F.c)}
+month=F.d.slice(0,7);closeSheet();render();toast('Zapisano');checkLimits(t,F.id?F.old:null)}
+function doDel(){const id=F.id,p=clone(rows[id].p);delTx(id);closeSheet();render();showUndo('Usunięto wpis',()=>undoRestore([[id,p]]))}
+
+/* ===== podział na pozycje / paragon ===== */
+function openSplit(){keepF();const base=F.c&&!CAT[F.c]?.inc?F.c:(guessCat(F.n)||'spoz');F._base=CAT[base]?base:'inne';
+F._it=(F.items||[]).map(i=>Object.assign({g:i.c},i));if(!F._it.length)F._it.push({n:'',a:0,c:F._base,g:F._base});renderSplit()}
+function renderSplit(msg){const inc=!!F.inc;
+sheet(`<div class="row"><h2 style="margin:0">🧾 Pozycje${F.n?' – '+esc(F.n):''}</h2></div>
+<button class="primary" style="width:100%;margin:10px 0 4px" onclick="picking=Date.now();document.getElementById('rfile').click()">📷 Wczytaj paragon (zdjęcie lub screen)</button>
+<div class="faint" id="rprog">${msg||'Paragon jest odczytywany w telefonie. Możesz też dopisać pozycje ręcznie.'}</div>
+<div id="itl">${F._it.map((it,i)=>`<div class="imp"><div class="grow"><input value="${esc(it.n)}" placeholder="Nazwa pozycji" style="padding:6px 8px;font-size:14px" oninput="F._it[${i}].n=this.value"><select style="margin-top:4px;max-width:100%;width:100%" onchange="itCat(${i},this.value)">${catOptions(it.c,inc)}<option value="__new">＋ Nowa kategoria…</option></select></div><input inputmode="decimal" value="${it.a?String(it.a).replace('.',','):''}" placeholder="0,00" style="width:86px;padding:6px 8px;text-align:right" oninput="F._it[${i}].a=parseSigned(this.value);updSum()"><button class="small del" onclick="F._it.splice(${i},1);renderSplit()" aria-label="Usuń pozycję">✕</button></div>`).join('')}</div>
+<button class="small" style="width:100%;margin-top:8px" onclick="F._it.push({n:'',a:0,c:F._base,g:F._base});renderSplit();setTimeout(()=>{const l=document.querySelectorAll('#itl input:not([inputmode])');l[l.length-1]?.focus()},50)">＋ Pozycja</button>
+<div id="itsum" class="muted" style="margin-top:10px"></div>
+<div class="grid2" style="margin-top:10px"><button onclick="F._it=null;reF()">Anuluj</button><button class="primary" onclick="doneSplit()">Gotowe</button></div>`);updSum()}
+function updSum(){const el=document.getElementById('itsum');if(!el)return;const s=r2(F._it.reduce((a,i)=>a+(i.a||0),0)),tot=F.a||0;
+el.innerHTML=`Suma pozycji: <b>${fmt(s)}</b>`+(tot?` · kwota wpisu: <b>${fmt(tot)}</b>`+(Math.abs(tot-s)>=0.01?`<br><span class="neg">Różnica ${fmt(tot-s)} zł</span> – po zapisaniu trafi do pozycji „Pozostałe”.`:' <span class="pos">✓ zgadza się</span>'):'<br>Kwota wpisu zostanie ustawiona na sumę pozycji.')}
+function doneSplit(){let it=F._it.filter(i=>(i.n||'').trim()||i.a).map(i=>({n:(i.n||'').trim()||'Pozycja',a:r2(i.a||0),c:i.c,g:i.g}));
+if(!it.length){F.items=null;F._it=null;reF();return}
+const s=r2(it.reduce((a,i)=>a+i.a,0));if(!F.a)F.a=Math.abs(s);const diff=r2(F.a-s);
+if(Math.abs(diff)>=0.01)it.push({n:diff>0?'Pozostałe':'Rabaty / korekta',a:diff,c:F._base});
+F._learn=F._learn||{};it.forEach(i=>{if(i.g&&i.c!==i.g&&i.n)F._learn[norm(i.n)]=i.c});
+F.items=it.map(i=>({n:i.n,a:i.a,c:i.c}));F._it=null;reF()}
+document.getElementById('rfile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)await readReceipt(f)});
+async function readReceipt(f){const prog=m=>{const p=document.getElementById('rprog');if(p)p.textContent=m};
+try{const w=await getWorker(prog);prog('Odczytuję paragon…');const img=await loadImg(f);const c=prepReceipt(img);URL.revokeObjectURL(img.src);
+const r=await w.recognize(c);const res=parseReceipt(r.data.lines.map(l=>l.text));
+if(!res.items.length){renderSplit('Nie udało się odczytać pozycji. Zrób zdjęcie z bliska, prosto i przy dobrym świetle – albo dopisz pozycje ręcznie.');return}
+F._it=F._it.filter(i=>(i.n||'').trim()||i.a);for(const i of res.items){const g=guessItem(i.n,F._base);F._it.push({n:i.n,a:i.a,c:g,g})}
+if(!F.a&&res.total)F.a=res.total;
+const s=r2(res.items.reduce((a,i)=>a+i.a,0));
+renderSplit(`Odczytano ${res.items.length} poz${res.total?`. SUMA z paragonu: ${fmt(res.total)} zł`+(Math.abs(res.total-s)<0.01?' ✓':` (pozycje: ${fmt(s)} – sprawdź)`):''}. Sprawdź nazwy i kwoty.`)}
+catch(e){renderSplit(e.message||'Nie udało się odczytać paragonu')}}
+function prepReceipt(img){const W=Math.max(1200,Math.min(2000,img.naturalWidth)),s=W/img.naturalWidth,H=Math.round(img.naturalHeight*s);
+const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,W,H);const d=x.getImageData(0,0,W,H),a=d.data;
+let lo=255,hi=0;for(let i=0;i<a.length;i+=40){const g=0.3*a[i]+0.59*a[i+1]+0.11*a[i+2];if(g<lo)lo=g;if(g>hi)hi=g}const rg=Math.max(40,hi-lo);
+for(let i=0;i<a.length;i+=4){let g=(0.3*a[i]+0.59*a[i+1]+0.11*a[i+2]-lo)/rg*255;a[i]=a[i+1]=a[i+2]=g<0?0:g>255?255:g}x.putImageData(d,0,0);return c}
+function capName(s){s=s.trim();if(s.length>3&&s===s.toUpperCase())s=s.charAt(0)+s.slice(1).toLowerCase();return s}
+function parseReceipt(lines){
+const STOP=/(^|\s)(SUMA|RAZEM|SPRZEDA[ŻZ]\s*OPODAT|DO\s*ZAP[ŁL]ATY|PTU\s*[A-G]\b)/i;
+const SKIP=/(NIP|FISKALN|KASJER|KASA\s*\d|RESZTA|GOT[ÓO]WKA|P[ŁL]ATNO|TERMINAL|WWW\.|TEL\.|DZI[ĘE]KUJ|ZAPRASZ|NIEFISKAL|NR\s*SYS|NR\s*PAR|SP\.\s*Z|S\.A\.|UL\.)/i;
+const AM=/(-?\d{1,4})\s?[,.]\s?(\d{2})\s*[^\d\s]?\s*$/;
+const QTY=/(\d+(?:[,.]\d{1,3})?)\s*(?:szt\.?|kg|op\.?)?\s*[x×*]\s*(\d+\s?[,.]\s?\d{2})/i;
+const DISC=/rabat|upust|obni[żz]k|promocj|zni[żz]k|kupon/i;
+const run=startNow=>{let started=startNow,ended=false,pend='',items=[],total=null;
+for(const raw of lines){const l=String(raw).replace(/\s+/g,' ').trim();if(!l)continue;
+if(!started){if(/PARAGON\s*FISKALNY/i.test(l))started=true;continue}
+const tm=l.match(/SUMA\s*(?:PLN)?\s*[:.]?\s*(\d{1,5})\s?[,.]\s?(\d{2})/i);if(tm){total=parseFloat(tm[1]+'.'+tm[2]);break}
+if(ended||STOP.test(l)){ended=true;continue}if(SKIP.test(l)){pend='';continue}
+const am=l.match(AM);
+if(!am){if(/\p{L}{3,}/u.test(l)&&!QTY.test(l))pend=l;continue}
+let val=parseFloat(am[1].replace('-','')+'.'+am[2]);if(am[1].startsWith('-'))val=-val;
+let name=l.slice(0,am.index);const q=name.match(QTY);if(q)name=name.slice(0,q.index);
+name=name.replace(/\s[A-G]\s*$/,'').replace(/[^\p{L}\d%.,\/\- ]/gu,' ').replace(/\s+/g,' ').replace(/[\s.,\-]+$/,'').trim();
+if(!/\p{L}{2,}/u.test(name))name=pend;pend='';
+if(DISC.test(name)||val<0){val=-Math.abs(val);if(items.length){items[items.length-1].a=r2(items[items.length-1].a+val)}else items.push({n:'Rabat',a:val});continue}
+if(!name||!val)continue;items.push({n:capName(name),a:val})}
+return{items,total}};
+let r=run(!lines.some(l=>/PARAGON\s*FISKALNY/i.test(l)));if(!r.items.length)r=run(true);return r}
+
+/* ===== stałe płatności – edycja ===== */
+let R={};
+function openRec(i){const r=i!=null?cfg.recurring[i]:null;
+R=r?{i,id:r.id,n:r.n,a:Math.abs(r.a||0),day:r.day,c:r.c,inc:recSign(r)>0?1:0,var:r.var?1:0,amounts:clone(r.amounts||{}),hz:12}:{i:null,n:'',a:0,day:'',c:'kredyt',inc:0,var:0,amounts:{},hz:12};renderRec()}
+function keepR(){const g=id=>document.getElementById(id);if(g('rn')){R.n=g('rn').value;R.a=parseAmt(g('ra').value);R.day=parseInt(g('rd').value)||''}}
+function setRam(ym,v){const x=String(v).trim();if(!x)delete R.amounts[ym];else R.amounts[ym]=parseAmt(x)}
+function fillRam(){keepR();if(!R.a){document.getElementById('rerr').textContent='Najpierw wpisz kwotę typową';return}monthsIn(today(),addMonths(today(),R.hz-1)).forEach(ym=>{if(R.amounts[ym]==null)R.amounts[ym]=R.a});renderRec()}
+function addMonths(iso,n){const d=new Date(iso.slice(0,7)+'-01T12:00');d.setMonth(d.getMonth()+n);return toIso(d)}
+function renderRec(){const months=monthsIn(today(),addMonths(today(),R.hz-1)),older=Object.keys(R.amounts).filter(k=>k<today().slice(0,7)).length;
+sheet(`<h2>${R.i!=null?'Edytuj':'Nowa'} stała płatność</h2>
+<div class="seg"><button class="${!R.inc?'on':''}" onclick="keepR();R.inc=0;renderRec()">Wydatek</button><button class="${R.inc?'on':''}" onclick="keepR();R.inc=1;renderRec()">Wpływ</button></div>
+<input id="rn" placeholder="Nazwa, np. Rata Ford" value="${esc(R.n)}">
+<div class="seg" style="margin-top:8px"><button class="${!R.var?'on':''}" onclick="keepR();R.var=0;renderRec()">Ta sama kwota</button><button class="${R.var?'on':''}" onclick="keepR();R.var=1;renderRec()">Różna co miesiąc</button></div>
+<div class="grid2" style="margin-bottom:2px"><span class="faint">${R.var?'Kwota typowa (opcjonalnie)':'Kwota'}</span><span class="faint">Dzień miesiąca</span></div><div class="grid2"><input id="ra" inputmode="decimal" placeholder="${R.var?'np. 250':'np. 850'}" value="${R.a?String(R.a).replace('.',','):''}"><input id="rd" inputmode="numeric" placeholder="Dzień (1–31)" value="${R.day}"></div>
+${R.var?`<div class="card" style="margin:10px 0;padding:10px 12px"><div class="row"><b>Kwoty na kolejne miesiące</b><button class="small" onclick="fillRam()">Wypełnij puste typową</button></div>
+<div class="faint" style="margin:4px 0">Puste pole = kwota typowa (szacunek, oznaczony „~”) albo nieznana.</div>
+${months.map(ym=>`<div class="row" style="padding:4px 0;border-top:1px solid var(--bd)"><span>${mLabel(ym)}</span><input inputmode="decimal" style="width:120px;padding:6px 8px;text-align:right" placeholder="${R.a?String(R.a).replace('.',','):'—'}" value="${R.amounts[ym]!=null?String(R.amounts[ym]).replace('.',','):''}" oninput="setRam('${ym}',this.value)"></div>`).join('')}
+<button class="small" style="width:100%;margin-top:8px" onclick="keepR();R.hz+=12;renderRec()">＋ Kolejne 12 miesięcy</button>${older?`<div class="faint" style="margin-top:6px">Zapisane kwoty z wcześniejszych miesięcy: ${older} (zostają w statystykach).</div>`:''}</div>`:''}
+<div id="rc">${catChips(R.c,'setRC',R.inc,'rec')}</div><div class="faint">Nic nie zostanie dodane automatycznie. Dzień służy do podglądu terminu; wpis z kwotą z danego miesiąca oznaczy się jako ta stała płatność.</div><div id="rerr" class="neg" style="font-size:13px"></div>
+<div class="grid2" style="margin-top:8px">${R.i!=null?'<button class="del" onclick="delRec()">Usuń</button>':'<button onclick="closeSheet()">Anuluj</button>'}<button class="primary" onclick="saveRec()">Zapisz</button></div>`)}
+function setRC(c){R.c=c;document.getElementById('rc').innerHTML=catChips(c,'setRC',R.inc,'rec')}
+function saveRec(){keepR();const has=Object.keys(R.amounts).length>0;
+if(!R.n||!(R.day>=1&&R.day<=31)||(!R.var&&!R.a)||(R.var&&!R.a&&!has)){document.getElementById('rerr').textContent=R.var?'Uzupełnij nazwę, dzień i co najmniej jedną kwotę':'Uzupełnij nazwę, kwotę i dzień (1–31)';return}
+const sg=R.inc?1:-1,o={id:R.id||'r'+Date.now().toString(36),n:R.n.trim(),a:R.a?sg*R.a:0,day:R.day,c:R.c,inc:R.inc?1:0};
+if(R.var){o.var=1;o.amounts={};for(const k in R.amounts){const v=+R.amounts[k];if(v>0)o.amounts[k]=v}}
+if(R.i!=null)cfg.recurring[R.i]=o;else cfg.recurring.push(o);saveCfg();closeSheet();render();toast('Zapisano')}
+function delRec(){cfg.recurring.splice(R.i,1);saveCfg();closeSheet();render();toast('Usunięto')}
+
+/* ===== zapamiętane sklepy – edycja ===== */
+let RU={};
+function openRule(k){RU={old:k||null,k:k||'',c:k?cfg.rules[k]:'spoz'};sheet(`<h2>${k?'Edytuj':'Nowy'} sklep</h2><input id="ruk" placeholder="Nazwa sklepu lub jej fragment, np. orlen" value="${esc(RU.k)}"><div id="ruc">${catChips(RU.c,'setRU',null)}</div><div id="ruerr" class="neg" style="font-size:13px"></div>
+<div class="grid2" style="margin-top:8px">${k?'<button class="del" onclick="delRule()">Usuń</button>':'<button onclick="closeSheet()">Anuluj</button>'}<button class="primary" onclick="saveRule()">Zapisz</button></div>`)}
+function setRU(c){RU.c=c;document.getElementById('ruc').innerHTML=catChips(c,'setRU',null)}
+function saveRule(){const k=norm(document.getElementById('ruk').value);if(k.length<2){document.getElementById('ruerr').textContent='Wpisz nazwę (min. 2 znaki)';return}if(RU.old&&RU.old!==k)delete cfg.rules[RU.old];cfg.rules[k]=RU.c;saveCfg();closeSheet();render();toast('Zapisano')}
+function delRule(){delete cfg.rules[RU.old];saveCfg();closeSheet();render();toast('Usunięto')}
+
+/* ===== kategorie – edycja ===== */
+let CE={};
+const PALETTE=['#e8833a','#2f9e6a','#d6455d','#5b5bd6','#2f7fd8','#6b7280','#b04fc9','#3fa34d','#d1679b','#e0a520','#c2410c','#0e9aa7','#8a8f9c'];
+function openCat(id){const c=id?CAT[id]:null;CE=c?Object.assign({isNew:0},clone(c)):{isNew:1,id:'',n:'',e:'🏷️',c:PALETTE[CATS.length%PALETTE.length],inc:0};renderCat()}
+function keepCE(){const g=id=>document.getElementById(id);if(g('cen')){CE.n=g('cen').value;CE.e=g('cee').value}if(g('cel'))CE.lim=g('cel').value}
+
+function itCat(i,v){if(v==='__new'){newCatFrom('split',i);return}F._it[i].c=v}
+function newCatFrom(ret,idx){if(ret==='form')keepF();if(ret==='rec')keepR();const inc=ret==='rec'?R.inc:F.inc;
+CE={isNew:1,id:'',n:'',e:'🏷️',c:PALETTE[CATS.length%PALETTE.length],inc:inc?1:0,ret,idx};renderCat();setTimeout(()=>document.getElementById('cen')?.focus(),50)}
+function backFromCat(){const r=CE.ret;CE={};if(r==='form')reF();else if(r==='rec')renderRec();else if(r==='split')renderSplit();else closeSheet()}
+function renderCat(){const used=CE.id?flat(allTx()).filter(t=>t.c===CE.id).length:0;
+sheet(`<h2>${CE.isNew?'Nowa kategoria':'Edytuj kategorię'}</h2>
+<div class="faint" style="margin-bottom:4px">Gdzie liczyć tę kategorię w podsumowaniu:</div><div class="seg"><button class="${!CE.inc?'on':''}" onclick="keepCE();CE.inc=0;renderCat()">Wśród wydatków</button><button class="${CE.inc?'on':''}" onclick="keepCE();CE.inc=1;renderCat()">Wśród wpływów</button></div><div class="faint" style="margin:-4px 0 8px">Kategorię możesz wybrać i przy wydatku, i przy wpływie. Wpływ w kategorii wydatków (np. zwrot) zmniejsza wydatki w tej kategorii.</div>
+<div style="display:flex;gap:8px"><input id="cee" value="${esc(CE.e)}" maxlength="4" style="width:64px;text-align:center;font-size:20px" aria-label="Ikona"><input id="cen" value="${esc(CE.n)}" placeholder="Nazwa, np. Działka"></div>
+<div class="faint" style="margin-top:4px">Ikona: dowolne emoji z klawiatury.</div>
+<div class="chips">${PALETTE.map(p=>`<button class="chip" aria-label="Kolor" style="width:34px;height:34px;padding:0;background:${p};${CE.c===p?'outline:3px solid var(--tx);outline-offset:2px':''}" onclick="keepCE();CE.c='${p}';renderCat()"></button>`).join('')}</div>
+${!CE.inc?`<div class="faint" style="margin-top:6px">Limit miesięczny (opcjonalnie) – ostrzeżenie przy 80% i po przekroczeniu:</div><input id="cel" inputmode="decimal" placeholder="np. 500" value="${CE.id&&cfg.budgets[CE.id]?String(cfg.budgets[CE.id]).replace('.',','):''}">`:''}
+${used?`<div class="faint">Użyta w ${used} wpisach.</div>`:''}<div id="ceerr" class="neg" style="font-size:13px"></div>
+<div class="grid2" style="margin-top:8px">${!CE.isNew&&!PROTECTED.includes(CE.id)?'<button class="del" onclick="keepCE();openCatDel()">Usuń</button>':`<button onclick="${CE.ret?'backFromCat()':'closeSheet()'}">Anuluj</button>`}<button class="primary" onclick="saveCat()">Zapisz</button></div>
+${PROTECTED.includes(CE.id)?'<div class="faint" style="margin-top:6px">Tej kategorii nie można usunąć – trafiają do niej wpisy bez kategorii.</div>':''}`)}
+function saveCat(){keepCE();const n=CE.n.trim();if(!n){document.getElementById('ceerr').textContent='Wpisz nazwę';return}
+if(CATS.some(c=>c.id!==CE.id&&norm(c.n)===norm(n))){document.getElementById('ceerr').textContent='Taka kategoria już jest';return}
+const o={id:CE.id||'c'+Date.now().toString(36),n,e:(CE.e||'🏷️').trim(),c:CE.c};if(CE.inc)o.inc=1;
+const cats=clone(CATS);const i=cats.findIndex(c=>c.id===o.id);if(i>=0)cats[i]=o;else cats.push(o);cfg.cats=cats;setCats();
+if(CE.lim!=null){const L=parseAmt(CE.lim);if(L>0&&!o.inc)cfg.budgets[o.id]=L;else delete cfg.budgets[o.id]}saveCfg();
+if(CE.ret){const r=CE.ret,ix=CE.idx;CE={};toast('Dodano kategorię „'+o.n+'”');
+if(r==='form'){F.c=o.id;F.cTouched=1;reF()}else if(r==='rec'){R.c=o.id;renderRec()}else if(r==='split'){if(F._it[ix])F._it[ix].c=o.id;renderSplit()}render();return}
+closeSheet();render();toast('Zapisano')}
+function openCatDel(){const others=CATS.filter(c=>c.id!==CE.id);const used=flat(allTx()).filter(t=>t.c===CE.id).length;
+sheet(`<h2>Usuń kategorię „${esc(CE.n)}”</h2>${used?`<p class="muted">${used} wpisów ma tę kategorię. Przenieś je do:</p><select id="cdt">${others.map(c=>`<option value="${c.id}" ${c.id===(CE.inc?'wplyw':'inne')?'selected':''}>${c.e} ${esc(c.n)}</option>`).join('')}</select>`:'<p class="muted">Kategoria nie jest używana.</p>'}
+<div class="grid2" style="margin-top:12px"><button onclick="renderCat()">Wróć</button><button class="primary" style="background:var(--red)" onclick="doCatDel()">Usuń</button></div>`)}
+async function doCatDel(){const from=CE.id,to=document.getElementById('cdt')?.value||(CE.inc?'wplyw':'inne');const ps=[];
+for(const r of Object.values(rows)){if(r.x||r.p?.k!=='tx')continue;const t=r.p;let ch=false;const n=clone(t);if(n.c===from){n.c=to;ch=true}if(n.items)n.items.forEach(i=>{if(i.c===from){i.c=to;ch=true}});if(ch)ps.push(put(r.id,n))}
+await Promise.all(ps);
+(cfg.recurring||[]).forEach(r=>{if(r.c===from)r.c=to});cfg.shortcuts.forEach(s=>{if(s.c===from)s.c=to});
+for(const k in cfg.rules)if(cfg.rules[k]===from)cfg.rules[k]=to;for(const k in cfg.irules)if(cfg.irules[k]===from)cfg.irules[k]=to;
+delete cfg.budgets[from];cfg.cats=CATS.filter(c=>c.id!==from);setCats();saveCfg();closeSheet();render();toast('Usunięto kategorię'+(ps.length?`, przeniesiono ${ps.length} wpisów`:''))}
+
+
+
+/* ===== przycisk Wstecz w telefonie: zamyka okno / wraca na Start zamiast wychodzić ===== */
+let navN=0,navArmed=false,exitAsk=0;
+const GH=()=>window.google?.script?.history;
+function navPush(){navN++;try{if(GH())GH().push({n:navN},{},'');else history.pushState({n:navN},'')}catch(e){}navArmed=true}
+function onBack(){navArmed=false;if(!K)return;
+const open=document.getElementById('layer').innerHTML!=='';
+if(open){if(document.getElementById('cen')&&CE&&CE.ret)backFromCat();else if(document.getElementById('itl')&&F._it){F._it=null;reF()}else closeSheet();navPush();return}
+if(view!=='start'){go('start');navPush();return}
+toast('Naciśnij Wstecz jeszcze raz, aby wyjść')/* bez nowego wpisu: kolejne Wstecz wyjdzie; każda akcja w aplikacji uzbraja go ponownie */}
+try{if(GH())GH().setChangeHandler(()=>onBack());else window.addEventListener('popstate',()=>onBack())}catch(e){}
+
+
+/* ===== Cofnij po usunięciu ===== */
+let undoT=null;
+function showUndo(msg,fn){document.querySelectorAll('.undo,.toast').forEach(x=>x.remove());clearTimeout(undoT);const d=document.createElement('div');d.className='undo';
+d.innerHTML=`<span>${esc(msg)}</span><button>Cofnij</button>`;d.querySelector('button').onclick=()=>{d.remove();clearTimeout(undoT);fn();render();toast('Przywrócono')};document.body.appendChild(d);undoT=setTimeout(()=>d.remove(),7000)}
+function undoRestore(list){for(const [id,p] of list)put(id,p)}
+
+
+/* ===== obrazy udostępnione do aplikacji (Udostępnij → Wydatki) ===== */
+async function takeShared(){if(!('caches' in window))return[];try{const c=await caches.open('share-inbox');const ks=await c.keys();const out=[];for(const k of ks){const r=await c.match(k);if(r){const b=await r.blob();out.push(new File([b],'udostepniony.'+((b.type.split('/')[1])||'png'),{type:b.type||'image/png'}))}await c.delete(k)}return out}catch(e){return[]}}
+async function checkShared(){if(!/[?&]share=1/.test(location.search))return;try{history.replaceState(null,'',location.pathname)}catch(e){}const files=await takeShared();if(!files.length)return;
+window._shared=files;sheet(`<h2>📥 Udostępniono ${files.length===1?'obraz':files.length+' obrazy'}</h2><p class="muted">Co to jest?</p>
+<button class="primary" style="width:100%;height:52px" onclick="closeSheet();importShots(window._shared)">🏦 Screen z historii konta</button>
+<button style="width:100%;height:52px;margin-top:8px" onclick="sharedReceipt()">🧾 Paragon</button><button style="width:100%;margin-top:8px;border:none" class="muted" onclick="closeSheet()">Anuluj</button>`)}
+function sharedReceipt(){const f=window._shared[0];openAdd();openSplit();readReceipt(f)}
+
+
+/* ===== odblokowanie odciskiem palca (passkey + rozszerzenie PRF). Odcisk nie opuszcza telefonu; w pamięci telefonu leży tylko zaszyfrowany klucz. ===== */
+const bioOk=()=>!!(window.PublicKeyCredential&&navigator.credentials&&location.protocol==='https:'&&!window.google?.script?.run);
+const bioGet=()=>LS.get('wyd2_bio',null);
+async function prfKey(out){const base=await crypto.subtle.importKey('raw',out,'HKDF',false,['deriveKey']);return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:te.encode('wydatki-bio'),info:new Uint8Array()},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function bioPrf(credId,salt){const a=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:b64d(credId)}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:b64d(salt)}}}}});
+const r=a.getClientExtensionResults()?.prf?.results?.first;if(!r)throw new Error('noprf');return r}
+async function enableBio(btn){if(!bioOk()){toast('Ta przeglądarka nie obsługuje odcisku palca','bad');return}btn&&(btn.disabled=true);
+try{const salt=b64e(crypto.getRandomValues(new Uint8Array(32)));
+const c=await navigator.credentials.create({publicKey:{rp:{name:'Moje wydatki'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'moje-wydatki',displayName:'Moje wydatki'},challenge:crypto.getRandomValues(new Uint8Array(32)),
+pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{residentKey:'preferred',userVerification:'required'},timeout:60000,extensions:{prf:{eval:{first:b64d(salt)}}}}});
+const ext=c.getClientExtensionResults()?.prf;if(ext&&ext.enabled===false)throw new Error('noprf');const id=b64e(c.rawId);
+let out=ext?.results?.first;if(!out){toast('Potwierdź jeszcze raz odciskiem palca');out=await bioPrf(id,salt)}
+const k=await prfKey(out),iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,te.encode(JSON.stringify({raw:b64e(K.raw),auth:K.auth})));
+const blob=new Uint8Array(12+ct.byteLength);blob.set(iv);blob.set(new Uint8Array(ct),12);LS.set('wyd2_bio',{id,salt,w:b64e(blob)});toast('Odcisk palca włączony na tym telefonie');render()}
+catch(e){toast(e.message==='noprf'?'Ten telefon nie obsługuje odblokowania kluczem dostępu z szyfrowaniem. Zostaje hasło.':e.name==='NotAllowedError'?'Anulowano':'Nie udało się włączyć: '+e.message,'bad')}finally{btn&&(btn.disabled=false)}}
+function disableBio(){LS.del('wyd2_bio');toast('Odcisk palca wyłączony');render()}
+let bioTried=false;
+async function unlockBio(){const b=bioGet();if(!b)return;const err=document.getElementById('lerr');err&&(err.textContent='');
+try{const out=await bioPrf(b.id,b.salt),k=await prfKey(out),blob=b64d(b.w);const pt=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:blob.subarray(0,12)},k,blob.subarray(12))));
+const raw=b64d(pt.raw).buffer;let pre=null;try{pre=await api('loginPull',pt.auth,LS.get('wyd2_cache',null)?.since||0)}catch(e){if(/hasło|prób/i.test(e.message)){LS.del('wyd2_bio');throw new Error('Hasło zmieniono na innym telefonie – zaloguj się hasłem i włącz odcisk palca ponownie.')}online=false}
+K={key:await importDK(raw),raw,auth:pt.auth};await loadAll(pre)}
+catch(e){K=null;if(err)err.textContent=e.name==='NotAllowedError'?'':(e.message==='noprf'?'Odcisk palca nie zadziałał – użyj hasła.':e.message)}}
+
+/* ===== kopie zapasowe ===== */
+let BK=null,bkLoading=false;
+const fdt=t=>{const d=new Date(t);return dmyy(toIso(d))+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+function bkCard(){if(!BK&&!bkLoading)loadBk();const head='<h2>Kopie zapasowe</h2>';
+if(!BK)return`<div class="card">${head}<p class="faint">Sprawdzam…</p></div>`;
+if(BK.err){const auth=/HTTP 0|NetworkError|Authoriz|autoryz|uprawnie|permission|not found|nie znaleziono/i.test(BK.err);return`<div class="card">${head}${auth?'<div class="banner" style="margin:0">Kopie wymagają jednorazowej zgody Google. Na komputerze w edytorze Apps Script wybierz funkcję <b>wlaczKopie</b> → <b>▶ Uruchom</b> → zezwól. Potem <b>Wdróż → Zarządzaj wdrożeniami → ✏️ → Nowa wersja</b>.</div>':''}<p class="faint" style="font-size:12px">Szczegóły: ${esc(BK.err)}</p><button class="small" onclick="BK=null;render()">Sprawdź ponownie</button></div>`}
+const st=BK.auto?'<div class="pos" style="font-size:14px">✓ Automatycznie codziennie ok. 3:00 i raz w miesiącu e-mailem</div>':'<div class="banner" style="margin:0">Automatyczne kopie są wyłączone. Włącz je raz na komputerze: w edytorze Apps Script wybierz z listy funkcję <b>wlaczKopie</b> i kliknij <b>▶ Uruchom</b>.</div>';
+return`<div class="card">${head}${st}<div class="faint" style="margin-top:6px">Ostatnia kopia: ${BK.last?fdt(BK.last):'brak'} · kopii na Dysku: ${BK.list.length}</div>
+<div class="grid2" style="margin-top:10px"><button class="small" onclick="doBackupNow(this)">Zrób kopię teraz</button><button class="small" onclick="${BK.list.length?'openRestore()':"toast('Nie ma jeszcze żadnej kopii')"}">Przywróć z kopii</button></div></div>`}
+async function loadBk(){bkLoading=true;try{BK=await api('backupInfo',K.auth)}catch(e){BK={err:e.message}}bkLoading=false;if(view==='set'&&K)render()}
+async function doBackupNow(b){b.disabled=true;b.textContent='Robię kopię…';try{await sync();await api('backupNow',K.auth);toast('Kopia zapisana na Dysku');BK=null;render()}catch(e){toast(e.message);b.disabled=false;b.textContent='Zrób kopię teraz'}}
+function bkLabel(n){const m=n.match(/kopia-(\d{4})-(\d{2})-(\d{2})-(\d{2})(\d{2})(?:-(.+))?\.json/);if(!m)return esc(n);const lab={reczna:'ręczna',start:'pierwsza','przed-przywroceniem':'przed przywróceniem'}[m[6]]||'automatyczna';return`${m[3]}.${m[2]}.${m[1]} ${m[4]}:${m[5]} <span class="faint">· ${lab}</span>`}
+function openRestore(){sheet(`<div class="row"><h2 style="margin:0">Przywróć z kopii</h2><button class="small" onclick="closeSheet()">Zamknij</button></div><p class="muted">Wybierz kopię. Obecne dane zostaną nią zastąpione – wcześniej automatycznie zapiszę kopię bieżącego stanu.</p>${BK.list.map(b=>`<div class="tx" onclick="confirmRestore('${b.id}')"><div class="grow">${bkLabel(b.name)}</div><span class="faint">›</span></div>`).join('')}`)}
+async function confirmRestore(id){sheet('<h2>Sprawdzam kopię…</h2>');
+try{const d=await api('restoreBackup',K.auth,id,true);if(d.sample){try{await decObj(d.sample)}catch(e){throw new Error('Ta kopia jest zaszyfrowana innym kluczem (z wcześniejszej instalacji) i nie pasuje do obecnych danych.')}}
+const b=BK.list.find(x=>x.id===id);
+sheet(`<h2>Przywrócić tę kopię?</h2><p>${bkLabel(b.name)}</p><p class="muted">Wpisów w kopii: ${d.count}. Wszystko, co dodano lub zmieniono później, zniknie – ale zostanie w kopii „przed przywróceniem”. Drugi telefon dostanie zmianę automatycznie.</p><div class="grid2"><button onclick="openRestore()">Wróć</button><button class="primary" style="background:var(--red)" onclick="doRestore('${id}',this)">Przywróć</button></div>`)}
+catch(e){sheet(`<h2>Nie można przywrócić</h2><p class="neg">${esc(e.message)}</p><button style="width:100%" onclick="openRestore()">Wróć</button>`)}}
+async function doRestore(id,btn){btn.disabled=true;btn.textContent='Przywracam…';
+try{await sync();await api('restoreBackup',K.auth,id,false);LS.del('wyd2_cache');LS.del('wyd2_out');rows={};outbox=[];since=0;setCfg({});await sync();runRecurring();BK=null;closeSheet();render();toast('Przywrócono kopię')}
+catch(e){btn.disabled=false;btn.textContent='Przywróć';toast(e.message)}}
+document.getElementById('kfile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const err=document.getElementById('lerr');
+try{const txt=await f.text();let o;try{o=JSON.parse(txt)}catch(x){throw new Error('To nie jest plik kopii.')}if(o.app!=='moje-wydatki'||!o.props?.wrap)throw new Error('To nie jest plik kopii aplikacji Moje wydatki.');
+if(err)err.textContent='Odtwarzam…';await api('importFull',txt);LS.del('wyd2_cache');LS.del('wyd2_out');LS.del('wyd2_wrap');meta=await api('getMeta');LS.set('wyd2_meta',meta);
+lockApp('Kopia odtworzona. Podaj hasło, które obowiązywało w dniu kopii – albo użyj „Nie pamiętam hasła” i kodu odzyskiwania.','login')}
+catch(x){if(err)err.textContent=x.message}});
+/* ===== skróty ===== */
+let S={};
+function openSc(){S={c:'spoz'};sheet(`<h2>Nowy skrót</h2><input id="sn" placeholder="Nazwa, np. Lidl"><div id="sc">${catChips(S.c,'setSC',0)}</div><div id="serr" class="neg" style="font-size:13px"></div><div class="grid2" style="margin-top:8px"><button onclick="closeSheet()">Anuluj</button><button class="primary" onclick="saveSc()">Zapisz</button></div>`)}
+function setSC(c){S.c=c;document.getElementById('sc').innerHTML=catChips(c,'setSC',0)}
+function saveSc(){const n=document.getElementById('sn').value.trim();if(!n){document.getElementById('serr').textContent='Wpisz nazwę';return}cfg.shortcuts.push({n,c:S.c});saveCfg();closeSheet();render()}
+
+/* ===== odczyt screena – w całości w telefonie (Tesseract.js) ===== */
+const TESS_URL='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+let tWorker=null;
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Nie udało się pobrać modułu rozpoznawania'));document.head.appendChild(s)})}
+async function getWorker(prog){if(tWorker)return tWorker;if(!window.Tesseract){prog('Pobieram moduł rozpoznawania (tylko za pierwszym razem)…');await loadScript(TESS_URL)}
+prog('Przygotowuję rozpoznawanie…');tWorker=await Tesseract.createWorker('pol',1,window.TESS_OPTS||{});return tWorker}
+function pickFile(){picking=Date.now();document.getElementById('file').click()}
+document.getElementById('file').addEventListener('change',async e=>{const files=[...e.target.files];e.target.value='';if(files.length)await importShots(files)});
+function loadImg(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f);const i=new Image();i.onload=()=>{res(i)};i.onerror=()=>rej(new Error('Nie mogę otworzyć obrazu'));i.src=u})}
+/* zwraca {orig: canvas, proc: canvas} – proc: szarość z najciemniejszego kanału (czerwony tekst robi się czarny) */
+function prep(img){const W=Math.min(1440,Math.max(1080,img.naturalWidth)),s=W/img.naturalWidth,H=Math.round(img.naturalHeight*s);
+const o=document.createElement('canvas');o.width=W;o.height=H;const ox=o.getContext('2d',{willReadFrequently:true});ox.drawImage(img,0,0,W,H);
+const p=document.createElement('canvas');p.width=W;p.height=H;const px=p.getContext('2d');const d=ox.getImageData(0,0,W,H),a=d.data;
+for(let i=0;i<a.length;i+=4){let g=Math.min(a[i],a[i+1],a[i+2]);g=g<150?Math.max(0,g-60):255;a[i]=a[i+1]=a[i+2]=g}px.putImageData(d,0,0);return{orig:o,ox,proc:p,W,H}}
+function redShare(ox,b){const x0=Math.max(0,b.x0|0),y0=Math.max(0,b.y0|0),w=Math.max(1,(b.x1-b.x0)|0),h=Math.max(1,(b.y1-b.y0)|0);const a=ox.getImageData(x0,y0,w,h).data;let red=0,grn=0,ink=0;
+for(let i=0;i<a.length;i+=4){const r=a[i],g=a[i+1],bl=a[i+2];if(Math.min(r,g,bl)>200)continue;ink++;if(r>150&&g<120&&bl<120)red++;else if(g>120&&r<110&&bl<140)grn++}return{red:ink?red/ink:0,grn:ink?grn/ink:0}}
+const DATE_RE=/(\d{2})[.,](\d{2})[.,](20\d{2})/;
+const AMT_RE=/([-−–+7]?)\s?(\d{1,3}(?:[  ]?\d{3})*)\s?[,.\s]\s?(\d{2})\s*P\s?[LlIi1|]\s?N/;
+function cleanName(s){s=String(s||'').replace(/^[^A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9]+/,'').replace(/\s{2,}/g,' ').trim();s=s.replace(/([a-ząćęłńóśźż])([A-ZĄĆĘŁŃÓŚŹŻ])/g,'$1 $2');
+if(s.length>4&&s===s.toUpperCase())s=s.toLowerCase().replace(/(^|\s)\S/g,x=>x.toUpperCase());return s}
+function parseOcr(data,im){const W=im.W,H=im.H,out=[];let date=null,pend=[];
+for(const ln of data.lines){const raw=ln.text.trim();if(!raw)continue;
+const rel=raw.match(/^\W*(dzisiaj|dziś|dzis|wczoraj|przedwczoraj)\b/i);if(rel&&raw.length<30){const w=rel[1].toLowerCase();date=addDays(today(),w.startsWith('dzi')?0:w==='wczoraj'?-1:-2);pend=[];continue}
+const dm=raw.match(DATE_RE);if(dm&&raw.replace(DATE_RE,'').replace(/[^\p{L}\d]/gu,'').length<4){date=`${dm[3]}-${dm[2]}-${dm[1]}`;pend=[];continue}
+if(!date)continue;
+const words=(ln.words||[]).filter(w=>w.bbox.x0>=0.2*W&&w.text.trim());
+const txt=words.length?words.map(w=>w.text).join(' '):raw;
+const am=txt.match(AMT_RE);
+if(!am){const t=cleanName(txt);if(t.length>1&&!/sprawdź swoje finanse/i.test(t))pend.push(t);if(pend.length>2)pend.shift();continue}
+if(ln.bbox.y1>0.93*H){pend=[];continue}
+const val=parseFloat(am[2].replace(/[  ]/g,'')+'.'+am[3]);if(!val){pend=[];continue}
+const aw=words.filter(w=>/\d/.test(w.text));const box=aw.length?{x0:Math.min(...aw.map(w=>w.bbox.x0)),y0:Math.min(...aw.map(w=>w.bbox.y0)),x1:Math.max(...aw.map(w=>w.bbox.x1)),y1:Math.max(...aw.map(w=>w.bbox.y1))}:{x0:0.65*W,y0:ln.bbox.y0,x1:ln.bbox.x1,y1:ln.bbox.y1};
+const col=redShare(im.ox,box);let sign;if(col.red>0.25)sign=-1;else if(col.grn>0.25||am[1]==='+')sign=1;else sign=/[-−–]/.test(am[1])?-1:1;
+const detail=cleanName(txt.slice(0,am.index));const merchant=pend[pend.length-1]||detail||'Transakcja';
+out.push({date,merchant,detail:merchant===detail?'':detail,amount:sign*val});pend=[]}
+return out}
+function prettyName(m,d){m=(m||'').trim();if(/pz wewn|polecenie zap/i.test(m+' '+d))return 'Polecenie zapłaty';if(/^supernak/i.test(m)&&d)return 'Supernak – '+d.replace(/^\p{L}+ \p{L} /u,'').toLowerCase();return m||d||'Transakcja'}
+/* Łączenie kilku screenów: pozycja z nakładającej się części (np. czwartek na obu screenach) liczy się RAZ.
+   Dwie identyczne płatności widoczne na JEDNYM screenie (np. dwa obiady po 21,50) to dwie różne płatności. */
+function mergeShots(perFile){const best={},found=[];for(const list of perFile){const c={};for(const x of list){const k=x.date+'|'+x.amount.toFixed(2);c[k]=(c[k]||0)+1;if(c[k]>(best[k]||0))found.push(x)}for(const k in c)best[k]=Math.max(best[k]||0,c[k])}return found}
+let IMP=[];
+async function importShots(files){sheet('<h2>Odczytuję screeny…</h2><p class="muted" id="prog">Obraz jest analizowany w tym telefonie – nigdzie nie jest wysyłany.</p>');
+const prog=m=>{const p=document.getElementById('prog');if(p)p.textContent=m};
+try{const w=await getWorker(prog);const perFile=[];let n=0;
+for(const f of files){n++;prog(`Rozpoznaję screen ${n} z ${files.length}…`);const img=await loadImg(f);const im=prep(img);URL.revokeObjectURL(img.src);
+const r=await w.recognize(im.proc,{},{blocks:true});perFile.push(parseOcr(r.data,im))}
+/* nakładające się screeny: ta sama pozycja liczy się raz, ale dwie identyczne płatności z jednego screena – dwa razy */
+const found=mergeShots(perFile);
+IMP=[];const all=allTx(),exist={};for(const t of all){const k=t.d+'|'+t.a.toFixed(2);exist[k]=(exist[k]||0)+1}
+for(const x of found){const key=x.date+'|'+x.amount.toFixed(2);
+const name=prettyName(x.merchant,x.detail),raw=(x.merchant+' '+x.detail).trim();const c=guessCat(raw)||guessCat(name)||(x.amount>0?'zwrot':'inne');
+let ex=false;if(exist[key]>0){exist[key]--;ex=true}else ex=all.some(t=>t.r&&Math.abs(t.a-x.amount)<0.005&&Math.abs((new Date(t.d)-new Date(x.date))/864e5)<=3);
+IMP.push({d:x.date,a:x.amount,n:name,raw,c,g:c,dupe:!!ex,on:!ex})}
+IMP.sort((a,b)=>b.d.localeCompare(a.d));renderImp()}
+catch(e){closeSheet();toast(e.message||'Nie udało się odczytać screena')}}
+function renderImp(){if(!IMP.length){sheet('<h2>Nie znaleziono transakcji</h2><p class="muted">Zrób screen historii konta tak, żeby była widoczna data dnia nad transakcjami.</p><button style="width:100%" onclick="closeSheet()">Zamknij</button>');return}
+const n=IMP.filter(x=>x.on).length;
+sheet(`<h2>Rozpoznano ${IMP.length} ${IMP.length===1?'pozycję':'pozycji'}</h2><div class="faint" style="margin-bottom:6px">Sprawdź kwoty i daty. Wyszarzone są już w aplikacji. Pozycje ucięte przy dolnej krawędzi są pomijane – złap je na następnym screenie.</div>
+${IMP.map((x,i)=>`<div class="imp ${x.dupe?'dupe':''}"><input type="checkbox" ${x.on?'checked':''} onchange="IMP[${i}].on=this.checked;document.getElementById('impb').textContent='Dodaj '+IMP.filter(x=>x.on).length"><div class="grow"><input value="${esc(x.n)}" style="padding:4px 6px;font-size:14px" onchange="IMP[${i}].n=this.value"><input type="date" value="${x.d}" onchange="IMP[${i}].d=this.value||IMP[${i}].d" style="margin-top:4px">${x.dupe?'<span class="faint"> już dodane</span>':''}</div><div style="text-align:right"><div class="amt ${x.a<0?'neg':'pos'}" onclick="IMP[${i}].a=-IMP[${i}].a;this.className='amt '+(IMP[${i}].a<0?'neg':'pos');this.textContent=(IMP[${i}].a<0?'−':'+')+fmt(Math.abs(IMP[${i}].a))">${x.a<0?'−':'+'}${fmt(Math.abs(x.a))}</div><select onchange="IMP[${i}].c=this.value">${catOptions(x.c,x.a>0)}</select></div></div>`).join('')}
+<div class="faint" style="margin-top:6px">Dotknij kwoty, żeby zmienić znak (wydatek ↔ wpływ).</div>
+<div class="grid2" style="margin-top:12px"><button onclick="closeSheet()">Anuluj</button><button class="primary" id="impb" onclick="confirmImp()">Dodaj ${n}</button></div>`)}
+function confirmImp(){const sel=IMP.filter(x=>x.on);let ruled=false;
+for(const x of sel){addTx({d:x.d,a:x.a,c:x.c,n:x.n.trim(),s:'ss'});if(x.c!==x.g){cfg.rules[norm(x.n)]=x.c;ruled=true}}
+if(ruled)saveCfg();closeSheet();if(sel.length)month=sel[0].d.slice(0,7);view='hist';render();toast('Dodano '+sel.length);sel.forEach(x=>checkLimits({d:x.d,a:x.a,c:x.c}))}
+
+
+/* ===== pociągnij w dół, aby odświeżyć ===== */
+(()=>{let y0=null,pulled=0;const el=document.createElement('div');el.id='ptr';document.body.appendChild(el);
+const can=()=>K&&window.scrollY<=0&&document.getElementById('layer').innerHTML==='';
+addEventListener('touchstart',e=>{y0=can()&&e.touches.length===1?e.touches[0].clientY:null;pulled=0},{passive:true});
+addEventListener('touchmove',e=>{if(y0==null)return;pulled=e.touches[0].clientY-y0;if(pulled>10&&window.scrollY<=0){el.style.top=Math.min(20,-50+pulled*0.6)+'px';el.textContent=pulled>90?'↻ Puść, aby odświeżyć':'↓ Pociągnij, aby odświeżyć'}},{passive:true});
+addEventListener('touchend',async()=>{if(y0==null)return;const go=pulled>90;y0=null;
+if(!go){el.style.top='-50px';return}el.textContent='↻ Odświeżam…';el.style.top='20px';try{await sync();render()}catch(e){}el.style.top='-50px';toast('Odświeżono')});})();
+
+if('serviceWorker' in navigator&&!window.google?.script?.run&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+/* ===== informacja o nowej wersji (GitHub Pages) ===== */
+const APP_VER='2026-12-07b';
+let verShown=false;
+async function checkVersion(){if(window.google?.script?.run||verShown||location.protocol!=='https:')return;try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APP_VER='([^']+)'/);
+if(m&&m[1]!==APP_VER){verShown=true;const d=document.createElement('div');d.className='undo';d.style.bottom='auto';d.style.top='calc(10px + env(safe-area-inset-top))';d.innerHTML='<span>Dostępna nowa wersja aplikacji</span><button>Odśwież</button>';d.querySelector('button').onclick=()=>{saveSess();location.reload()};document.body.appendChild(d)}}catch(e){}}
+setInterval(()=>{if(!document.hidden)checkVersion()},15*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});setTimeout(checkVersion,8000);
+boot();
+</script>
+</body>
+</html>
