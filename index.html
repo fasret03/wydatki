@@ -53,6 +53,7 @@ input,select{font:inherit;color:var(--tx);background:var(--card);border:1px soli
 .seg button{flex:1;border:none;background:none;padding:8px;border-radius:10px}
 .seg button.on{background:var(--card);font-weight:600}
 .banner{background:var(--acbg);color:var(--ac);border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.undo{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:6px 6px 6px 16px;border-radius:12px;font-size:14px;z-index:21;display:flex;align-items:center;gap:12px;max-width:92%}.undo button{background:none;border:none;color:#8fb0ff;font-weight:700;padding:8px 10px}
 .toast.warn{background:#b45309;color:#fff}.toast.bad{background:#b91c1c;color:#fff}
 .toast{pointer-events:none;position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:90%}
 .imp{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--bd)}
@@ -92,7 +93,7 @@ const catOf=id=>CAT[id]||(id?CAT.inne||NOCAT:NOCAT);
 const KEYW=[['głodny','praca'],['glodny','praca'],['niedźwiedź','praca'],['jedzenie praca','praca'],['biedronka','spoz'],['lidl','spoz'],['merkus','spoz'],['żabka','spoz'],['zabka','spoz'],['kaufland','spoz'],['auchan','spoz'],['dino','spoz'],['netto','spoz'],['stokrotka','spoz'],['kfc','miasto'],['mcdonald','miasto'],['pizza','miasto'],['burger','miasto'],['pyszne','miasto'],['kredyt','kredyt'],['rata','kredyt'],['raty','kredyt'],['energa','rach'],['play','rach'],['gmina','rach'],['ubezpieczenie','rach'],['polecenie zapłaty','rach'],['pz wewn','rach'],['orlen','auto'],['circle k','auto'],['shell','auto'],[' bp ','auto'],['moya','auto'],['paliwo','auto'],['parking','auto'],['reserved','ubr'],['ccc','ubr'],['sinsay','ubr'],['h&m','ubr'],['zalando','ubr'],['rossmann','drog'],['hebe','drog'],['action','dom'],['jysk','dom'],['castorama','dom'],['leroy','dom'],['obi','dom'],['ikea','dom'],['rośliny','dom'],['supernak','rozr'],['gokart','rozr'],['kino','rozr'],['prezent','prez']];
 /* produkty z paragonu → kategoria (pozostałe idą do kategorii sklepu) */
 const ITEM_KEYW=[['szampon','drog'],['pasta do z','drog'],['szczotecz','drog'],['mydło','drog'],['mydlo','drog'],['dezodor','drog'],['antyperspir','drog'],['żel pod','drog'],['zel pod','drog'],['papier toal','drog'],['ręcznik pap','drog'],['recznik pap','drog'],['chusteczki','drog'],['pieluch','drog'],['podpaski','drog'],['krem','drog'],['proszek','dom'],['płyn do','dom'],['plyn do','dom'],['kapsułki','dom'],['kapsulki','dom'],['domestos','dom'],['worki','dom'],['folia','dom'],['zmywak','dom'],['gąbk','dom'],['żarówk','dom'],['zarowk','dom'],['bateri','dom'],['świec','dom'],['ziemia','dom'],['nawóz','dom'],['kwiat','dom'],['karma','dom'],['żwirek','dom']];
-const DEF_CFG={k:'cfg',budget:0,budgets:{},projects:[],rules:{},irules:{},recurring:[],cats:null,users:['Paweł','Aga'],shortcuts:[{n:'Jedzenie praca',c:'praca'},{n:'Biedronka',c:'spoz'},{n:'Paliwo',c:'auto'},{n:'KFC',c:'miasto'}]};
+const DEF_CFG={k:'cfg',budget:0,budgets:{},projects:[],rules:{},irules:{},recurring:[],cats:null,users:[],shortcuts:[{n:'Jedzenie praca',c:'praca'},{n:'Biedronka',c:'spoz'},{n:'Paliwo',c:'auto'},{n:'KFC',c:'miasto'}]};
 const MN=['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'];
 const MNs=['sty','lut','mar','kwi','maj','cze','lip','sie','wrz','paź','lis','gru'];
 const DN=['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota'];
@@ -238,9 +239,9 @@ ${M!=='login'?'<input id="pw2" type="password" autocomplete="new-password" place
 ${M==='setup'?`<input id="em" type="email" value="${DEF_EMAIL}" placeholder="E-mail na kod odzyskiwania"><div class="faint" style="margin-top:4px;text-align:left">Kilka adresów oddziel przecinkiem.</div>`:''}
 <div id="lerr" class="neg" style="font-size:13px;margin-top:8px">${esc(msg||'')}</div>
 <button class="primary" id="lbtn">${{setup:'Ustaw i zaszyfruj',login:'Odblokuj',recover:'Ustaw nowe hasło'}[M]}</button></form>
-${M==='login'?'<button style="border:none;background:none;margin-top:4px" class="muted" onclick="lockApp(\'\',\'recover\')">Nie pamiętam hasła</button>':''}
+${M==='login'&&bioGet()&&bioOk()?'<button style="width:100%;margin-top:10px;height:50px" onclick="unlockBio()">👆 Odblokuj odciskiem palca</button>':''}${M==='login'?'<button style="border:none;background:none;margin-top:4px" class="muted" onclick="lockApp(\'\',\'recover\')">Nie pamiętam hasła</button>':''}
 ${M==='recover'?'<button style="border:none;background:none;margin-top:4px" class="muted" onclick="lockApp(\'\',\'login\')">Wróć</button>':''}${M==='setup'?'<button style="border:none;background:none;margin-top:4px" class="muted" onclick="document.getElementById(\'kfile\').click()">Mam plik kopii – odtwórz dane</button>':''}</div>`;
-setTimeout(()=>document.getElementById(M==='recover'?'rc':'pw')?.focus(),50)}
+if(M==='login'&&bioGet()&&bioOk()&&!bioTried){bioTried=true;setTimeout(unlockBio,300)}else setTimeout(()=>document.getElementById(M==='recover'?'rc':'pw')?.focus(),50)}
 function pwOk(pw,pw2,err){if(pw.length<8){err.textContent='Hasło musi mieć co najmniej 8 znaków';return false}if(pw!==pw2){err.textContent='Hasła się różnią';return false}return true}
 async function unlock(){const M=lockMode,pw=document.getElementById('pw').value,err=document.getElementById('lerr'),btn=document.getElementById('lbtn');err.textContent='';
 if(M!=='login'&&!pwOk(pw,document.getElementById('pw2').value,err))return;
@@ -268,7 +269,7 @@ function showCode(code,email){sheet(`<h2>Kod odzyskiwania</h2><p class="muted">$
 function openChangePw(){sheet(`<h2>Zmień hasło</h2><input id="cp0" type="password" placeholder="Obecne hasło"><input id="cp1" type="password" placeholder="Nowe hasło" style="margin-top:8px"><input id="cp2" type="password" placeholder="Powtórz nowe hasło" style="margin-top:8px"><div id="cperr" class="neg" style="font-size:13px;margin-top:6px"></div><div class="grid2" style="margin-top:10px"><button onclick="closeSheet()">Anuluj</button><button class="primary" id="cpb" onclick="doChangePw()">Zmień</button></div><p class="faint">Drugi telefon poprosi o nowe hasło.</p>`)}
 async function doChangePw(){const e=document.getElementById('cperr'),b=document.getElementById('cpb');const p0=document.getElementById('cp0').value,p1=document.getElementById('cp1').value;if(!pwOk(p1,document.getElementById('cp2').value,e))return;b.disabled=true;
 try{const k0=await pwKeys(p0,meta.salt);if(k0.auth!==K.auth)throw new Error('Obecne hasło jest złe');const salt=newSalt(),k=await pwKeys(p1,salt),wrap=await wrapDK(K.raw,k.wk);
-await api('setPassword',{mode:'pw',proof:K.auth,salt,auth:k.auth,wrap});meta.salt=salt;LS.set('wyd2_meta',meta);LS.set('wyd2_wrap',wrap);K.auth=k.auth;closeSheet();toast('Hasło zmienione')}catch(x){b.disabled=false;e.textContent=x.message}}
+await api('setPassword',{mode:'pw',proof:K.auth,salt,auth:k.auth,wrap});meta.salt=salt;LS.set('wyd2_meta',meta);LS.set('wyd2_wrap',wrap);K.auth=k.auth;closeSheet();if(bioGet()){LS.del('wyd2_bio');toast('Hasło zmienione. Włącz ponownie odcisk palca w Ustawieniach.')}else toast('Hasło zmienione')}catch(x){b.disabled=false;e.textContent=x.message}}
 function openNewCode(){sheet(`<h2>Nowy kod odzyskiwania</h2><p class="muted">Stary kod przestanie działać.</p><input id="nce" type="email" value="${esc(meta.email||DEF_EMAIL)}"><div id="ncerr" class="neg" style="font-size:13px;margin-top:6px"></div><div class="grid2" style="margin-top:10px"><button onclick="closeSheet()">Anuluj</button><button class="primary" id="ncb" onclick="doNewCode()">Wyślij</button></div>`)}
 async function doNewCode(){const e=document.getElementById('ncerr'),b=document.getElementById('ncb'),email=document.getElementById('nce').value.trim();if(!email){e.textContent='Podaj e-mail';return}b.disabled=true;
 try{const rec=await makeRecovery(K.raw);await api('newRecovery',{auth:K.auth,saltR:rec.saltR,authR:rec.authR,wrapR:rec.wrapR,email,code:rec.code});meta.saltR=rec.saltR;meta.email=email;LS.set('wyd2_meta',meta);showCode(rec.code,email)}catch(x){b.disabled=false;e.textContent=x.message}}
@@ -276,7 +277,7 @@ async function loadAll(pre,keep){view=keep&&keep.view?keep.view:'start';month=ke
 if(cache){await Promise.all(cache.rows.map(applyRow));since=cache.since||0;if(Object.keys(rows).length!==cache.rows.length)since=0}
 let preOk=false;if(pre&&pre.rows&&since===(cache?.since||0)){await Promise.all(pre.rows.filter(r=>!outbox.some(o=>o.id===r.id)).map(applyRow));since=pre.now;lastSync=Date.now();online=true;saveCache();preOk=true}
 document.getElementById('nav').hidden=false;render();if(!navArmed)navPush();if(outbox.length||!preOk)await sync();render();autoReview();
-if(lockMode!=='setup'&&meta.seed&&!allTx().length)offerSeed()
+if(lockMode!=='setup'&&meta.seed&&!allTx().length)offerSeed();checkShared()
 saveSess();pollT=setInterval(()=>{if(!document.hidden){sync();saveSess()}},30000)}
 let picking=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();saveSess()}else if(K){const pk=picking&&Date.now()-picking<15*60*1000;picking=0;if(!pk&&hiddenAt&&Date.now()-hiddenAt>LOCK_AFTER)lockApp();else{sync();saveSess()}}});
 
@@ -476,7 +477,7 @@ const g=TRF.g||'g'+Date.now().toString(36),to=otherBox(TRF.from),t=Date.now(),n=
 const ids=TRF.ids.length===2?TRF.ids:[uid(),uid()];const outId=TRF.g?ids.find(id=>rows[id].p.a<0):ids[0],inId=ids.find(id=>id!==outId);
 put(outId,{k:'box',b:TRF.from,a:-TRF.a,tr:to,g,d:TRF.d,n,t});put(inId,{k:'box',b:to,a:TRF.a,tr:TRF.from,g,d:TRF.d,n,t:t+1});
 closeSheet();render();toast(`Przeniesiono ${fmt(TRF.a)} zł do ${boxNameTo(to)}`)}
-function delTransfer(){for(const id of TRF.ids){const r=rows[id];if(r)put(id,r.p,true)}closeSheet();render();toast('Usunięto przeniesienie')}
+function delTransfer(){const back=[];for(const id of TRF.ids){const r=rows[id];if(r){back.push([id,clone(r.p)]);put(id,r.p,true)}}closeSheet();render();showUndo('Usunięto przeniesienie',()=>undoRestore(back))}
 
 let BX={};
 function openBox(b,id,inc){const r=id?rows[id]?.p:null;BX=r?{b,id,inc:r.a>0?1:0,a:Math.abs(r.a),n:r.n||'',d:r.d}:{b,id:null,inc:inc?1:0,a:0,n:'',d:today()};renderBoxForm();setTimeout(()=>document.getElementById('bxa')?.focus(),50)}
@@ -486,7 +487,7 @@ function renderBoxForm(){sheet(`<h2>${boxIcon(BX.b)} ${boxName(BX.b)}</h2><div c
 <div id="bxerr" class="neg" style="font-size:13px;margin-top:6px"></div><div class="grid2" style="margin-top:10px">${BX.id?'<button class="del" onclick="delBox()">Usuń</button>':'<button onclick="closeSheet()">Anuluj</button>'}<button class="primary" onclick="saveBox()">Zapisz</button></div>`)}
 function saveBox(){keepBX();if(!BX.a){document.getElementById('bxerr').textContent='Wpisz kwotę';return}
 const o={k:'box',b:BX.b,d:BX.d,a:(BX.inc?1:-1)*BX.a,n:BX.n.trim(),t:BX.id?(rows[BX.id]?.p?.t||Date.now()):Date.now()};put(BX.id||uid(),o);closeSheet();render();toast('Zapisano')}
-function delBox(){const r=rows[BX.id];if(r)put(BX.id,r.p,true);closeSheet();render();toast('Usunięto')}
+function delBox(){const id=BX.id,r=rows[id];if(!r)return;const p=clone(r.p);put(id,r.p,true);closeSheet();render();showUndo('Usunięto wpis',()=>undoRestore([[id,p]]))}
 
 /* ===== analiza za okres ===== */
 const AN={p:'month',from:'',to:'',mode:'per'};
@@ -557,7 +558,7 @@ ${cfg.shortcuts.length<6?'<button style="width:100%;margin-top:8px" onclick="ope
 ${Object.keys(cfg.irules).length?`<div class="card"><h2>Zapamiętane produkty z paragonów</h2>${Object.entries(cfg.irules).sort().map(([k,c])=>`<div class="row" style="padding:5px 0;border-top:1px solid var(--bd)"><span class="ell">${esc(k)} → ${esc(catOf(c).n)}</span><button class="small del" onclick="delIRule(${jsq(k)})" aria-label="Usuń">✕</button></div>`).join('')}</div>`:''}
 <div class="card"><h2>Eksport</h2><button style="width:100%" onclick="copyCsv()">Kopiuj ${MN[+month.slice(5)-1].toLowerCase()} jako CSV</button><div class="faint" style="margin-top:6px">Wklej do Excela lub arkusza. Dowolny okres skopiujesz w Analizie.</div></div>
 ${bkCard()}
-<div class="card"><h2>Bezpieczeństwo</h2><button style="width:100%" onclick="openChangePw()">Zmień hasło</button><button style="width:100%;margin-top:8px" onclick="openNewCode()">Wyślij nowy kod odzyskiwania</button></div>
+<div class="card"><h2>Bezpieczeństwo</h2>${bioOk()?(bioGet()?'<div class="row" style="margin-bottom:8px"><span>👆 Odcisk palca: <b class="pos">włączony</b></span><button class="small" onclick="disableBio()">Wyłącz</button></div>':'<button style="width:100%;margin-bottom:8px" onclick="enableBio(this)">👆 Włącz odblokowanie odciskiem palca</button>'):''}<button style="width:100%" onclick="openChangePw()">Zmień hasło</button><button style="width:100%;margin-top:8px" onclick="openNewCode()">Wyślij nowy kod odzyskiwania</button></div>
 <button style="width:100%" onclick="lockApp()">🔒 Zablokuj teraz</button>`}
 const jsq=s=>JSON.stringify(String(s)).replace(/"/g,'&quot;');
 function delSc(i){cfg.shortcuts.splice(i,1);saveCfg();render()}
@@ -608,7 +609,7 @@ if(F.r)t.r=F.r;else if(F.rTouched)delete t.r;if(F.pj)t.pj=F.pj;else delete t.pj;
 if(F._learn){Object.assign(cfg.irules,F._learn);F._learn=null;saveCfg()}
 if(F.id){updTx(F.id,t);if(!split&&F.n&&c!==F.old.c)learn(F.n,c)}else{addTx(t,F.rTouched);if(!split&&F.n&&F.c&&guessCat(F.n)!==F.c)learn(F.n,F.c)}
 month=F.d.slice(0,7);closeSheet();render();toast('Zapisano');checkLimits(t,F.id?F.old:null)}
-function doDel(){delTx(F.id);closeSheet();render();toast('Usunięto')}
+function doDel(){const id=F.id,p=clone(rows[id].p);delTx(id);closeSheet();render();showUndo('Usunięto wpis',()=>undoRestore([[id,p]]))}
 
 /* ===== podział na pozycje / paragon ===== */
 function openSplit(){keepF();const base=F.c&&!CAT[F.c]?.inc?F.c:(guessCat(F.n)||'spoz');F._base=CAT[base]?base:'inne';
@@ -753,6 +754,46 @@ if(view!=='start'){go('start');navPush();return}
 toast('Naciśnij Wstecz jeszcze raz, aby wyjść')/* bez nowego wpisu: kolejne Wstecz wyjdzie; każda akcja w aplikacji uzbraja go ponownie */}
 try{if(GH())GH().setChangeHandler(()=>onBack());else window.addEventListener('popstate',()=>onBack())}catch(e){}
 
+
+/* ===== Cofnij po usunięciu ===== */
+let undoT=null;
+function showUndo(msg,fn){document.querySelectorAll('.undo,.toast').forEach(x=>x.remove());clearTimeout(undoT);const d=document.createElement('div');d.className='undo';
+d.innerHTML=`<span>${esc(msg)}</span><button>Cofnij</button>`;d.querySelector('button').onclick=()=>{d.remove();clearTimeout(undoT);fn();render();toast('Przywrócono')};document.body.appendChild(d);undoT=setTimeout(()=>d.remove(),7000)}
+function undoRestore(list){for(const [id,p] of list)put(id,p)}
+
+
+/* ===== obrazy udostępnione do aplikacji (Udostępnij → Wydatki) ===== */
+async function takeShared(){if(!('caches' in window))return[];try{const c=await caches.open('share-inbox');const ks=await c.keys();const out=[];for(const k of ks){const r=await c.match(k);if(r){const b=await r.blob();out.push(new File([b],'udostepniony.'+((b.type.split('/')[1])||'png'),{type:b.type||'image/png'}))}await c.delete(k)}return out}catch(e){return[]}}
+async function checkShared(){if(!/[?&]share=1/.test(location.search))return;try{history.replaceState(null,'',location.pathname)}catch(e){}const files=await takeShared();if(!files.length)return;
+window._shared=files;sheet(`<h2>📥 Udostępniono ${files.length===1?'obraz':files.length+' obrazy'}</h2><p class="muted">Co to jest?</p>
+<button class="primary" style="width:100%;height:52px" onclick="closeSheet();importShots(window._shared)">🏦 Screen z historii konta</button>
+<button style="width:100%;height:52px;margin-top:8px" onclick="sharedReceipt()">🧾 Paragon</button><button style="width:100%;margin-top:8px;border:none" class="muted" onclick="closeSheet()">Anuluj</button>`)}
+function sharedReceipt(){const f=window._shared[0];openAdd();openSplit();readReceipt(f)}
+
+
+/* ===== odblokowanie odciskiem palca (passkey + rozszerzenie PRF). Odcisk nie opuszcza telefonu; w pamięci telefonu leży tylko zaszyfrowany klucz. ===== */
+const bioOk=()=>!!(window.PublicKeyCredential&&navigator.credentials&&location.protocol==='https:'&&!window.google?.script?.run);
+const bioGet=()=>LS.get('wyd2_bio',null);
+async function prfKey(out){const base=await crypto.subtle.importKey('raw',out,'HKDF',false,['deriveKey']);return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:te.encode('wydatki-bio'),info:new Uint8Array()},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function bioPrf(credId,salt){const a=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:b64d(credId)}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:b64d(salt)}}}}});
+const r=a.getClientExtensionResults()?.prf?.results?.first;if(!r)throw new Error('noprf');return r}
+async function enableBio(btn){if(!bioOk()){toast('Ta przeglądarka nie obsługuje odcisku palca','bad');return}btn&&(btn.disabled=true);
+try{const salt=b64e(crypto.getRandomValues(new Uint8Array(32)));
+const c=await navigator.credentials.create({publicKey:{rp:{name:'Moje wydatki'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'moje-wydatki',displayName:'Moje wydatki'},challenge:crypto.getRandomValues(new Uint8Array(32)),
+pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{residentKey:'preferred',userVerification:'required'},timeout:60000,extensions:{prf:{eval:{first:b64d(salt)}}}}});
+const ext=c.getClientExtensionResults()?.prf;if(ext&&ext.enabled===false)throw new Error('noprf');const id=b64e(c.rawId);
+let out=ext?.results?.first;if(!out){toast('Potwierdź jeszcze raz odciskiem palca');out=await bioPrf(id,salt)}
+const k=await prfKey(out),iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,te.encode(JSON.stringify({raw:b64e(K.raw),auth:K.auth})));
+const blob=new Uint8Array(12+ct.byteLength);blob.set(iv);blob.set(new Uint8Array(ct),12);LS.set('wyd2_bio',{id,salt,w:b64e(blob)});toast('Odcisk palca włączony na tym telefonie');render()}
+catch(e){toast(e.message==='noprf'?'Ten telefon nie obsługuje odblokowania kluczem dostępu z szyfrowaniem. Zostaje hasło.':e.name==='NotAllowedError'?'Anulowano':'Nie udało się włączyć: '+e.message,'bad')}finally{btn&&(btn.disabled=false)}}
+function disableBio(){LS.del('wyd2_bio');toast('Odcisk palca wyłączony');render()}
+let bioTried=false;
+async function unlockBio(){const b=bioGet();if(!b)return;const err=document.getElementById('lerr');err&&(err.textContent='');
+try{const out=await bioPrf(b.id,b.salt),k=await prfKey(out),blob=b64d(b.w);const pt=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:blob.subarray(0,12)},k,blob.subarray(12))));
+const raw=b64d(pt.raw).buffer;let pre=null;try{pre=await api('loginPull',pt.auth,LS.get('wyd2_cache',null)?.since||0)}catch(e){if(/hasło|prób/i.test(e.message)){LS.del('wyd2_bio');throw new Error('Hasło zmieniono na innym telefonie – zaloguj się hasłem i włącz odcisk palca ponownie.')}online=false}
+K={key:await importDK(raw),raw,auth:pt.auth};await loadAll(pre)}
+catch(e){K=null;if(err)err.textContent=e.name==='NotAllowedError'?'':(e.message==='noprf'?'Odcisk palca nie zadziałał – użyj hasła.':e.message)}}
+
 /* ===== kopie zapasowe ===== */
 let BK=null,bkLoading=false;
 const fdt=t=>{const d=new Date(t);return dmyy(toIso(d))+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
@@ -821,7 +862,7 @@ const col=redShare(im.ox,box);let sign;if(col.red>0.25)sign=-1;else if(col.grn>0
 const detail=cleanName(txt.slice(0,am.index));const merchant=pend[pend.length-1]||detail||'Transakcja';
 out.push({date,merchant,detail:merchant===detail?'':detail,amount:sign*val});pend=[]}
 return out}
-function prettyName(m,d){m=(m||'').trim();if(/pz wewn|polecenie zap/i.test(m+' '+d))return 'Polecenie zapłaty';if(/^supernak/i.test(m)&&d)return 'Supernak – '+d.replace(/^PAWEŁ K /i,'').replace(/^Paweł K /,'').toLowerCase();return m||d||'Transakcja'}
+function prettyName(m,d){m=(m||'').trim();if(/pz wewn|polecenie zap/i.test(m+' '+d))return 'Polecenie zapłaty';if(/^supernak/i.test(m)&&d)return 'Supernak – '+d.replace(/^\p{L}+ \p{L} /u,'').toLowerCase();return m||d||'Transakcja'}
 /* Łączenie kilku screenów: pozycja z nakładającej się części (np. czwartek na obu screenach) liczy się RAZ.
    Dwie identyczne płatności widoczne na JEDNYM screenie (np. dwa obiady po 21,50) to dwie różne płatności. */
 function mergeShots(perFile){const best={},found=[];for(const list of perFile){const c={};for(const x of list){const k=x.date+'|'+x.amount.toFixed(2);c[k]=(c[k]||0)+1;if(c[k]>(best[k]||0))found.push(x)}for(const k in c)best[k]=Math.max(best[k]||0,c[k])}return found}
@@ -860,6 +901,12 @@ addEventListener('touchend',async()=>{if(y0==null)return;const go=pulled>90;y0=n
 if(!go){el.style.top='-50px';return}el.textContent='↻ Odświeżam…';el.style.top='20px';try{await sync();render()}catch(e){}el.style.top='-50px';toast('Odświeżono')});})();
 
 if('serviceWorker' in navigator&&!window.google?.script?.run&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+/* ===== informacja o nowej wersji (GitHub Pages) ===== */
+const APP_VER='2026-12-07b';
+let verShown=false;
+async function checkVersion(){if(window.google?.script?.run||verShown||location.protocol!=='https:')return;try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APP_VER='([^']+)'/);
+if(m&&m[1]!==APP_VER){verShown=true;const d=document.createElement('div');d.className='undo';d.style.bottom='auto';d.style.top='calc(10px + env(safe-area-inset-top))';d.innerHTML='<span>Dostępna nowa wersja aplikacji</span><button>Odśwież</button>';d.querySelector('button').onclick=()=>{saveSess();location.reload()};document.body.appendChild(d)}}catch(e){}}
+setInterval(()=>{if(!document.hidden)checkVersion()},15*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});setTimeout(checkVersion,8000);
 boot();
 </script>
 </body>
