@@ -92,6 +92,8 @@ h2{font-size:16px;font-weight:700;margin:0 0 10px}
 .lock input{text-align:center;font-size:18px;margin-top:10px;height:54px;border-radius:16px}
 .lock button{width:100%;margin-top:12px;height:54px;border-radius:16px}
 .sync{font-size:11px;color:var(--tx3);text-align:center;margin-top:4px}
+body.blur #app,body.blur .nav,body.blur #layer{filter:blur(18px) saturate(.6);pointer-events:none;user-select:none}
+#slock{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-start;justify-content:center;background:color-mix(in srgb,var(--bg) 55%,transparent);overflow:auto}#slock .lock{width:100%}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -237,22 +239,22 @@ const mLabel=ym=>MN[+ym.slice(5)-1]+' '+ym.slice(0,4);
 
 /* ===== sesja: odświeżenie strony nie wylogowuje ===== */
 const SS={get(){try{return JSON.parse(sessionStorage.getItem('wyd2_sess')||'null')}catch(e){return null}},set(o){try{sessionStorage.setItem('wyd2_sess',JSON.stringify(o))}catch(e){}},del(){try{sessionStorage.removeItem('wyd2_sess')}catch(e){}}};
-function saveSess(){if(!K||!K.raw)return;SS.set({raw:b64e(K.raw),auth:K.auth,t:Date.now(),view,month})}
-async function resumeSess(){const s=SS.get();if(!s||!s.raw||Date.now()-s.t>LOCK_AFTER){SS.del();return false}
-try{const raw=b64d(s.raw).buffer;K={key:await importDK(raw),raw,auth:s.auth};await loadAll(null,{view:s.view,month:s.month});return true}catch(e){K=null;SS.del();return false}}
+function saveSess(){if(!K||!K.raw||softLocked)return;SS.set({raw:b64e(K.raw),auth:K.auth,t:Date.now(),view,month})}
+async function resumeSess(){const s=SS.get();if(!s||!s.raw){SS.del();return false}
+try{const raw=b64d(s.raw).buffer;K={key:await importDK(raw),raw,auth:s.auth};await loadAll(null,{view:s.view,month:s.month});if(Date.now()-s.t>LOCK_AFTER)softLock();return true}catch(e){K=null;SS.del();return false}}
 
 function askApi(msg){document.getElementById('nav').hidden=true;document.getElementById('app').innerHTML=`<div class="lock"><div style="font-size:44px">🔗</div><h2 style="margin-top:8px">Połącz z arkuszem</h2>
 <p class="muted">Otwórz link konfiguracyjny, który dostałeś (zawiera <b>#api=</b>), albo wklej tutaj adres skryptu kończący się na <b>/exec</b>.</p>
 <form onsubmit="event.preventDefault();saveApi()"><input id="apiu" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"><div id="lerr" class="neg" style="font-size:13px;margin-top:8px">${esc(msg||'')}</div><button class="primary">Połącz</button></form></div>`}
 function saveApi(){let u=document.getElementById('apiu').value.trim();if(/^AKfy[\w-]+$/.test(u))u='https://script.google.com/macros/s/'+u+'/exec';
 if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){document.getElementById('lerr').textContent='To nie wygląda na adres skryptu (…/exec)';return}LS.set('wyd2_api',u);LS.del('wyd2_meta');boot()}
-async function boot(){if(window.DEMO_BOOT)return window.DEMO_BOOT();if(!window.google?.script?.run&&!apiUrl()){askApi();return}const cm=LS.get('wyd2_meta',null);if(cm&&cm.ready){meta=cm;if(await resumeSess())return}if(cm&&cm.ready){meta=cm;lockApp();api('getMeta').then(m=>{if(m.ready){Object.assign(meta,m);LS.set('wyd2_meta',meta)}else if(!K){meta=m;LS.set('wyd2_meta',m);lockApp()}}).catch(()=>{});return}
+async function boot(){LS.del('wyd2_last');if(window.DEMO_BOOT)return window.DEMO_BOOT();if(!window.google?.script?.run&&!apiUrl()){askApi();return}const cm=LS.get('wyd2_meta',null);if(cm&&cm.ready){meta=cm;if(await resumeSess())return}if(cm&&cm.ready){meta=cm;lockApp();api('getMeta').then(m=>{if(m.ready){Object.assign(meta,m);LS.set('wyd2_meta',meta)}else if(!K){meta=m;LS.set('wyd2_meta',m);lockApp()}}).catch(()=>{});return}
 document.getElementById('app').innerHTML='<div class="lock"><p class="muted">Łączenie…</p></div>';
 try{meta=await api('getMeta');LS.set('wyd2_meta',meta)}catch(e){meta=LS.get('wyd2_meta',null);if(!meta){document.getElementById('app').innerHTML=`<div class="lock"><h2>Brak połączenia</h2><p class="muted">${esc(e.message)}</p><button onclick="boot()">Spróbuj ponownie</button></div>`;return}}
 lockApp()}
 const DEF_EMAIL='';
 let lockMode='login';
-function lockApp(msg,mode){SS.del();K=null;rows={};setCfg({});closeSheet();clearInterval(pollT);document.getElementById('nav').hidden=true;
+function lockApp(msg,mode){SS.del();softLocked=false;document.getElementById('slock')?.remove();document.body.classList.remove('blur');K=null;rows={};setCfg({});closeSheet();clearInterval(pollT);document.getElementById('nav').hidden=true;
 lockMode=mode||(meta.ready?'login':'setup');const M=lockMode;
 const head={setup:['Ustaw hasło','Hasło szyfruje wszystkie dane. Podaj je też żonie. Na e-mail wyślę kod odzyskiwania – przyda się, gdy zapomnicie hasła.'],
 login:['Moje wydatki','Podaj hasło, aby odblokować.'],
@@ -302,10 +304,10 @@ try{const rec=await makeRecovery(K.raw);await api('newRecovery',{auth:K.auth,sal
 async function loadAll(pre,keep){view=keep&&keep.view?keep.view:'start';month=keep&&keep.month?keep.month:'';rows={};const cache=LS.get('wyd2_cache',null);outbox=LS.get('wyd2_out',[]);since=0;
 if(cache){await Promise.all(cache.rows.map(applyRow));since=cache.since||0;if(Object.keys(rows).length!==cache.rows.length)since=0}
 let preOk=false;if(pre&&pre.rows&&since===(cache?.since||0)){await Promise.all(pre.rows.filter(r=>!outbox.some(o=>o.id===r.id)).map(applyRow));since=pre.now;lastSync=Date.now();online=true;saveCache();preOk=true}
-document.getElementById('nav').hidden=false;render();if(!navArmed)navPush();if(outbox.length||!preOk)await sync();render();autoReview();
+document.getElementById('nav').hidden=false;if(!view||!(MAIN_V.includes(view)||/^box:(puszka|skarbonka)$/.test(view)))view='start';vstack=MAIN_V.includes(view)?[view]:['start',view];render();navSync();if(outbox.length||!preOk)await sync();render();autoReview();
 if(lockMode!=='setup'&&meta.seed&&!allTx().length)offerSeed();checkShared()
 saveSess();pollT=setInterval(()=>{if(!document.hidden){sync();saveSess()}},30000)}
-let picking=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();saveSess()}else if(K){const pk=picking&&Date.now()-picking<15*60*1000;picking=0;if(!pk&&hiddenAt&&Date.now()-hiddenAt>LOCK_AFTER)lockApp();else{sync();saveSess()}}});
+let picking=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();saveSess();if(K&&!(picking&&Date.now()-picking<15*60*1000))document.body.classList.add('blur')}else if(K){const pk=picking&&Date.now()-picking<15*60*1000;picking=0;if(!pk&&hiddenAt&&Date.now()-hiddenAt>LOCK_AFTER)softLock();else if(!softLocked){document.body.classList.remove('blur');sync();saveSess()}}});
 
 function askMe(){sheet(`<h2>Kto korzysta z tego telefonu?</h2><p class="muted">Każdy wpis będzie oznaczony, kto go dodał.</p><div class="grid2">${cfg.users.map(u=>`<button onclick="setMe('${esc(u)}')" style="height:52px">${esc(u)}</button>`).join('')}</div>`)}
 function setMe(u){me=u;LS.set('wyd2_me',u);closeSheet();render();if(meta.seed&&!allTx().length)offerSeed()}
@@ -368,7 +370,7 @@ const NAVI={'start': '<path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1
 function render(){if(!K)return;month=month?normKey(month):curKey();
 document.getElementById('nav').innerHTML=[['start','Start'],['hist','Historia'],['an','Analiza'],['set','Ustawienia']].map(([v,l])=>`<button class="${view===v?'on':''}" onclick="go('${v}')"><i><svg viewBox="0 0 24 24" aria-hidden="true">${NAVI[v]}</svg></i>${l}</button>`).join('');
 saveSess();document.getElementById('app').innerHTML=(view.startsWith('box:')?vBox:{start:vStart,hist:vHist,an:vAn,set:vSet}[view])()+'<div class="sync" id="sync"></div>';renderSync()}
-function go(v){if(K&&!navArmed)navPush();view=v;render();scrollTo(0,0)}
+function go(v){if(MAIN_V.includes(v))vstack=[v];else if(vstack[vstack.length-1]!==v)vstack.push(v);view=v;render();scrollTo(0,0);navSync()}
 function monthBar(){const r=perRange(month),L=perList(),i=L?L.indexOf(month):-1;return`<div class="month"><button onclick="shiftM(-1)" aria-label="Poprzedni okres" ${L&&i<=0?'style="visibility:hidden"':''}>‹</button><h1>${perLabel(month)}${r.cal?'':`<small>${perDates(r)}</small>`}</h1><button onclick="shiftM(1)" aria-label="Następny okres" ${L&&i>=L.length-1?'style="visibility:hidden"':''}>›</button></div>`}
 function whoBar(){return''}
 function shiftM(d){const L=perList();if(L){const i=L.indexOf(month),n=i+d;if(n>=0&&n<L.length){month=L[n];render()}return}let [y,m]=month.split('-').map(Number);m+=d;if(m<1){m=12;y--}if(m>12){m=1;y++}month=y+'-'+pad(m);render()}
@@ -604,7 +606,7 @@ function copyCsv(){copyText(csvOf(txOfMonth(month)))}
 function copyCsvRange(){copyText(csvOf(inRange(AN.from,AN.to)))}
 
 /* ===== formularze ===== */
-function sheet(html){if(K&&!navArmed)navPush();document.getElementById('layer').innerHTML=`<div class="sheetbg" onclick="if(event.target===this)closeSheet()"><div class="sheet">${html}</div></div>`}
+function sheet(html){document.getElementById('layer').innerHTML=`<div class="sheetbg" onclick="if(event.target===this)closeSheet()"><div class="sheet">${html}</div></div>`;navSync()}
 function closeSheet(){document.getElementById('layer').innerHTML=''}
 function numStr(s){s=String(s).replace(/[\s\u00a0]|zł|pln/gi,'').replace(/[−–]/,'-');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if((s.match(/\./g)||[]).length>1)s=s.replace(/\.(?=.*\.)/g,'');return s}
 function parseAmt(s){const v=parseFloat(numStr(s));return isNaN(v)?0:Math.abs(v)}
@@ -776,17 +778,33 @@ delete cfg.budgets[from];cfg.cats=CATS.filter(c=>c.id!==from);setCats();saveCfg(
 
 
 
-/* ===== przycisk Wstecz w telefonie: zamyka okno / wraca na Start zamiast wychodzić ===== */
-let navN=0,navArmed=false,exitAsk=0;
+/* ===== przycisk Wstecz w telefonie =====
+ Jedno Wstecz = jeden krok: zamyka okno → wraca do poprzedniego widoku w zakładce → wraca na Start.
+ Na Starcie pierwsze Wstecz pokazuje podpowiedź, dopiero kolejne zamyka aplikację.
+ Chrome pomija wpisy historii dodane bez dotknięcia ekranu, dlatego zapas wpisów („strażników”)
+ uzupełniamy tylko po dotknięciu, z góry na tyle kroków, ile potrzeba do wyjścia. */
+let navArmed=false,vstack=['start'],navDepth=0,navAct=false,navSkip=0;
 const GH=()=>window.google?.script?.history;
-function navPush(){navN++;try{if(GH())GH().push({n:navN},{},'');else history.pushState({n:navN},'')}catch(e){}navArmed=true}
-function onBack(){navArmed=false;if(!K)return;
-const open=document.getElementById('layer').innerHTML!=='';
-if(open){if(document.getElementById('cen')&&CE&&CE.ret)backFromCat();else if(document.getElementById('itl')&&F._it){F._it=null;reF()}else closeSheet();navPush();return}
-if(view!=='start'){go('start');navPush();return}
-toast('Naciśnij Wstecz jeszcze raz, aby wyjść')/* bez nowego wpisu: kolejne Wstecz wyjdzie; każda akcja w aplikacji uzbraja go ponownie */}
-try{if(GH())GH().setChangeHandler(()=>onBack());else window.addEventListener('popstate',()=>onBack())}catch(e){}
-
+const MAIN_V=['start','hist','an','set'];
+function sheetLevels(){if(document.getElementById('layer').innerHTML==='')return 0;return 1+(document.getElementById('cen')&&CE&&CE.ret?1:0)+(document.getElementById('itl')&&F._it?1:0)}
+function navNeed(){if(!K)return 0;return sheetLevels()+(vstack.length-1)+(vstack[0]!=='start'?1:0)+1}
+function navSync(){if(GH()){if(!navArmed){try{GH().push({},{},'')}catch(e){}navArmed=true}return}
+if(navSkip)return;const need=navNeed();
+if(navDepth<need&&navAct){try{while(navDepth<need){navDepth++;history.pushState({g:navDepth},'')}}catch(e){}}
+else if(navDepth>need){const k=navDepth-need;navSkip=1;try{history.go(-k)}catch(e){navSkip=0}}}
+const navPush=()=>navSync();
+/* tylko zdarzenia, które Chrome uznaje za aktywację użytkownika (pointerdown przy dotyku jeszcze nią nie jest) */
+['pointerup','touchend','keydown','click'].forEach(ev=>window.addEventListener(ev,()=>{navAct=true;setTimeout(navSync,30)},true));
+function backStep(){
+if(sheetLevels()){if(document.getElementById('cen')&&CE&&CE.ret)backFromCat();else if(document.getElementById('itl')&&F._it){F._it=null;reF()}else closeSheet();return}
+if(vstack.length>1){vstack.pop();view=vstack[vstack.length-1];render();scrollTo(0,0);return}
+if(view!=='start'){vstack=['start'];view='start';render();scrollTo(0,0);return}
+toast('Naciśnij Wstecz jeszcze raz, aby zamknąć aplikację')}
+function onPop(){const g=(history.state&&history.state.g)||0;
+if(navSkip){navSkip=0;navDepth=g;return}
+const steps=Math.max(1,navDepth-g);navDepth=g;navAct=false;if(!K||softLocked)return;for(let i=0;i<steps;i++)backStep()}
+try{if(GH())GH().setChangeHandler(()=>{navArmed=false;if(!K)return;backStep();navSync()});else window.addEventListener('popstate',onPop)}catch(e){}
+try{if(!GH()&&history.state&&history.state.g)navDepth=history.state.g}catch(e){}
 
 /* ===== Cofnij po usunięciu ===== */
 let undoT=null;
@@ -826,6 +844,27 @@ try{const out=await bioPrf(b.id,b.salt),k=await prfKey(out),blob=b64d(b.w);const
 const raw=b64d(pt.raw).buffer;let pre=null;try{pre=await api('loginPull',pt.auth,LS.get('wyd2_cache',null)?.since||0)}catch(e){if(/hasło|prób/i.test(e.message)){LS.del('wyd2_bio');throw new Error('Hasło zmieniono na innym telefonie – zaloguj się hasłem i włącz odcisk palca ponownie.')}online=false}
 K={key:await importDK(raw),raw,auth:pt.auth};await loadAll(pre)}
 catch(e){K=null;if(err)err.textContent=e.name==='NotAllowedError'?'':(e.message==='noprf'?'Odcisk palca nie zadziałał – użyj hasła.':e.message)}}
+
+/* ===== blokada po 3 min w tle: widok zostaje, dane zamazane do odblokowania ===== */
+let softLocked=false,softBioTried=false;
+const sameBuf=(a,b)=>{a=new Uint8Array(a);b=new Uint8Array(b);if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true};
+function softLock(){if(!K||softLocked)return;softLocked=true;softBioTried=false;document.body.classList.add('blur');document.querySelectorAll('.toast,.undo').forEach(x=>x.remove());
+const bio=bioGet()&&bioOk();const d=document.createElement('div');d.id='slock';
+d.innerHTML=`<div class="lock"><div style="font-size:44px">🔒</div><h2 style="margin-top:8px">Aplikacja zablokowana</h2><p class="muted">Odblokuj, aby wrócić tam, gdzie skończyłeś.</p>
+<form onsubmit="event.preventDefault();softPw()"><input id="spw" type="password" autocomplete="current-password" placeholder="Hasło"><div id="serr" class="neg" style="font-size:13px;margin-top:8px"></div><button class="primary" id="sbtn">Odblokuj</button></form>
+${bio?'<button style="width:100%;margin-top:10px;height:50px" onclick="softBio()">👆 Odblokuj odciskiem palca</button>':''}
+<button style="border:none;background:none;margin-top:4px;box-shadow:none" class="muted" onclick="softOut()">Zaloguj się od nowa</button></div>`;
+document.body.appendChild(d);if(bio){softBioTried=true;setTimeout(softBio,300)}else setTimeout(()=>document.getElementById('spw')?.focus(),50)}
+function softDone(){softLocked=false;document.getElementById('slock')?.remove();document.body.classList.remove('blur');saveSess();sync()}
+function softOut(){softLocked=false;document.getElementById('slock')?.remove();document.body.classList.remove('blur');view='start';lockApp()}
+async function softPw(){const pw=document.getElementById('spw').value,err=document.getElementById('serr'),btn=document.getElementById('sbtn');if(!pw)return;if(window.DEMO_API){softDone();return}err.textContent='';btn.disabled=true;btn.textContent='Sprawdzam…';
+try{const k=await pwKeys(pw,meta.salt);let raw;try{raw=await unwrapDK(LS.get('wyd2_wrap',null),k.wk)}catch(e){throw new Error('Złe hasło.')}
+if(!sameBuf(raw,K.raw))throw new Error('Hasło zmieniono na innym telefonie – wybierz „Zaloguj się od nowa”.');softDone()}
+catch(e){err.textContent=e.message;btn.disabled=false;btn.textContent='Odblokuj'}}
+async function softBio(){const b=bioGet();if(!b)return;const err=document.getElementById('serr');if(err)err.textContent='';
+try{const out=await bioPrf(b.id,b.salt),k=await prfKey(out),blob=b64d(b.w);const pt=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:blob.subarray(0,12)},k,blob.subarray(12))));
+if(!sameBuf(b64d(pt.raw),K.raw))throw new Error('Odcisk palca nie pasuje – użyj hasła.');softDone()}
+catch(e){if(err)err.textContent=e.name==='NotAllowedError'?'':(e.message==='noprf'?'Odcisk palca nie zadziałał – użyj hasła.':e.message)}}
 
 function setPer(k){cfg.per=k;saveCfg();month=curKey();anPreset('month');render()}
 function setPerCat(c){cfg.perCat=c;saveCfg();month=curKey();anPreset('month');render()}
@@ -925,7 +964,7 @@ ${IMP.map((x,i)=>`<div class="imp ${x.dupe?'dupe':''}"><input type="checkbox" ${
 <div class="grid2" style="margin-top:12px"><button onclick="closeSheet()">Anuluj</button><button class="primary" id="impb" onclick="confirmImp()">Dodaj ${n}</button></div>`)}
 function confirmImp(){const sel=IMP.filter(x=>x.on);let ruled=false;
 for(const x of sel){addTx({d:x.d,a:x.a,c:x.c,n:x.n.trim(),s:'ss'});if(x.c!==x.g){cfg.rules[norm(x.n)]=x.c;ruled=true}}
-if(ruled)saveCfg();closeSheet();if(sel.length)month=keyFor(sel[0].d);view='hist';render();toast('Dodano '+sel.length);sel.forEach(x=>checkLimits({d:x.d,a:x.a,c:x.c}))}
+if(ruled)saveCfg();closeSheet();if(sel.length)month=keyFor(sel[0].d);vstack=['hist'];view='hist';render();toast('Dodano '+sel.length);sel.forEach(x=>checkLimits({d:x.d,a:x.a,c:x.c}))}
 
 
 /* ===== pociągnij w dół, aby odświeżyć ===== */
@@ -938,7 +977,7 @@ if(!go){el.style.top='-50px';return}el.textContent='↻ Odświeżam…';el.style
 
 if('serviceWorker' in navigator&&!window.DEMO_API&&!window.google?.script?.run&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 /* ===== informacja o nowej wersji (GitHub Pages) ===== */
-const APP_VER='2026-12-08a';
+const APP_VER='2026-12-08d';
 let verShown=false;
 async function checkVersion(){if(window.DEMO_API||window.google?.script?.run||verShown||location.protocol!=='https:')return;try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APP_VER='([^']+)'/);
 if(m&&m[1]!==APP_VER){verShown=true;const d=document.createElement('div');d.className='undo';d.style.bottom='auto';d.style.top='calc(10px + env(safe-area-inset-top))';d.innerHTML='<span>Dostępna nowa wersja aplikacji</span><button>Odśwież</button>';d.querySelector('button').onclick=()=>{saveSess();location.reload()};document.body.appendChild(d)}}catch(e){}}
