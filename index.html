@@ -542,37 +542,6 @@ function delBox(){const id=BX.id,r=rows[id];if(!r)return;const p=clone(r.p);put(
 function movedExp(from,to){const dod=allTx().filter(t=>t.c==='dodatek'&&t.fromBox);
 return allTx().filter(t=>t.d>=from&&t.d<=to&&t.a<0&&t.c!=='dodatek'&&(t.fb||dod.some(x=>x.d===t.d&&Math.abs(x.a-(-t.a))<0.005&&(x.n||'')===(t.n||''))))
 .map(t=>Object.assign({},t,{fb:t.fb||(dod.find(x=>x.d===t.d&&Math.abs(x.a+t.a)<0.005&&(x.n||'')===(t.n||''))||{}).bx||'skarbonka'}))}
-function boxStat(b,from,to){const r={in:0,inTr:0,out:0,outMain:0,outTr:0,end:0};
-for(const t of boxAll(b)){if(t.d<=to)r.end+=t.a;if(t.d<from||t.d>to)continue;
-if(t.a>0){if(t.tr)r.inTr+=t.a;else r.in+=t.a}else{const v=-t.a;if(t.linked)r.outMain+=v;else if(t.tr)r.outTr+=v;else r.out+=v}}return r}
-function anHead(){const {from,to}=AN,presets=[['month','Ten miesiąc'],['prev','Poprzedni'],['30d','30 dni'],['3m','3 miesiące'],['year','Ten rok']];
-return`<div class="chips" style="margin-top:0">${presets.map(([k,l])=>`<button class="chip ${AN.p===k?'on':''}" onclick="anPreset('${k}');render()">${l}</button>`).join('')}</div>
-<div class="grid2" style="margin-bottom:10px"><input type="date" id="af" value="${from}" onchange="anSet()"><input type="date" id="at" value="${to}" onchange="anSet()"></div>`}
-let BXS={dod:0,mv:0};
-const plN=(n,a,b,c)=>n===1?a:(n%10>=2&&n%10<=4&&(n%100<12||n%100>14))?b:c;
-function vBoxStats(){const {from,to}=AN;let h=anHead()+`<div class="faint" style="margin:-4px 4px 10px">${dmyy(from)} – ${dmyy(to)}</div>`;
-/* 1. DODATEK DO PODSTAWY */
-const dl=flat(allTx().filter(t=>t.d>=from&&t.d<=to)).filter(t=>t.c==='dodatek').sort((a,b)=>b.d.localeCompare(a.d));
-const dsum=dl.reduce((a,t)=>a+t.a,0),src=b=>dl.filter(t=>(t.bx||'skarbonka')===b).reduce((a,t)=>a+t.a,0);
-h+=`<div class="card"><div class="muted">Wypłacono na konto główne (DODATEK DO PODSTAWY)</div><div class="big">${fmt(dsum)} zł</div>
-<div class="faint">${BOXES.map(([b,n,e])=>`${e} ${n}: ${fmt(src(b))} zł`).join(' · ')} · ${dl.length} ${plN(dl.length,'wpis','wpisy','wpisów')}</div>
-${dl.length?`<button class="small" style="margin-top:10px" onclick="BXS.dod=!BXS.dod;render()">${BXS.dod?'Ukryj listę':'Pokaż listę'}</button>`:''}
-${BXS.dod?dl.map(t=>`<div class="tx" onclick="openEdit('${t.id}')"><div class="grow"><div class="ell">${esc(t.n||'Dodatek do podstawy')}</div><div class="faint">${dmy(t.d)} · ${boxIcon(t.bx||'skarbonka')} ${boxName(t.bx||'skarbonka')}</div></div><div class="amt pos">+${fmt(t.a)}</div></div>`).join(''):''}</div>`;
-/* 2. wydatki przeniesione – wg kategorii */
-const mv=movedExp(from,to),fm=flat(mv),by={};fm.forEach(t=>{by[t.c]=(by[t.c]||0)-t.a});const ent=Object.entries(by).sort((a,b)=>b[1]-a[1]),msum=ent.reduce((a,[,v])=>a+v,0),mx=ent[0]?ent[0][1]:1;
-h+=`<div class="card"><h2>Wydatki przeniesione z Puszki i Skarbonki</h2>${ent.length?`<div class="row" style="margin-bottom:4px"><span class="muted">Razem ${mv.length} ${plN(mv.length,'wydatek','wydatki','wydatków')}</span><b class="amt">${fmt(msum)} zł</b></div>
-${ent.map(([c,v])=>`<div style="padding:6px 0"><div class="row"><span class="ell">${catOf(c).e} ${esc(catOf(c).n)}</span><span class="amt">${fmt(v)}</span></div><div class="bar"><i style="width:${v/mx*100}%;background:${catOf(c).c}"></i></div></div>`).join('')}
-<button class="small" style="margin-top:8px" onclick="BXS.mv=!BXS.mv;render()">${BXS.mv?'Ukryj listę':'Pokaż listę'}</button>
-${BXS.mv?mv.sort((a,b)=>b.d.localeCompare(a.d)).map(t=>`<div class="tx" onclick="openEdit('${t.id}')"><div class="ic" style="background:${(catOf(t.c).c||'#8a8f9c')+'22'}">${catOf(t.c).e}</div><div class="grow"><div class="ell">${esc(t.n||catOf(t.c).n)}</div><div class="faint">${dmy(t.d)} · ${boxIcon(t.fb)} ${boxName(t.fb)}</div></div><div class="amt neg">−${fmt(-t.a)}</div></div>`).join(''):''}`:'<p class="faint" style="margin:0">Brak wydatków przeniesionych w tym okresie.</p>'}</div>`;
-/* 4. każde pudełko osobno */
-h+=BOXES.map(([b,n,e])=>{const r=boxStat(b,from,to),inT=r.in+r.inTr,outT=r.out+r.outMain+r.outTr,ln=(l,v,cls)=>`<div class="row" style="padding:3px 0"><span class="muted">${l}</span><span class="amt ${cls||''}">${v}</span></div>`;
-return`<div class="card"><div class="row"><h2 style="margin:0">${e} ${n}</h2><button class="small" onclick="go('box:${b}')">Otwórz ›</button></div>
-<div class="grid2" style="margin:10px 0 6px"><div><div class="muted">Wpłacono</div><div style="font-size:20px;font-weight:650" class="pos">+${fmt(inT)}</div></div><div><div class="muted">Wypłacono</div><div style="font-size:20px;font-weight:650" class="neg">−${fmt(outT)}</div></div></div>
-${r.inTr?ln('w tym wpłaty',fmt(r.in))+ln('w tym przeniesione '+(otherBox(b)==='puszka'?'z Puszki':'ze Skarbonki'),fmt(r.inTr)):''}
-${ln('na konto główne (DODATEK)',fmt(r.outMain))}${ln('inne wypłaty',fmt(r.out))}${r.outTr?ln('przeniesione do '+boxNameTo(otherBox(b)),fmt(r.outTr)):''}
-<div style="border-top:1px solid var(--bd);margin-top:6px;padding-top:6px">${ln('Zmiana w okresie',(inT-outT<0?'−':'+')+fmt(Math.abs(inT-outT)),inT-outT<0?'neg':'pos')}${ln('Saldo na koniec okresu',fmt(r.end)+' zł')}</div></div>`}).join('');
-return h}
-
 /* ===== analiza za okres ===== */
 const AN={p:'month',from:'',to:'',mode:'per'};
 function anPreset(p){const t=today(),y=+t.slice(0,4),m=+t.slice(5,7);AN.p=p;
@@ -585,8 +554,8 @@ anPreset('month');
 function anSet(){const f=document.getElementById('af').value,t=document.getElementById('at').value;if(!f||!t)return;AN.p='custom';AN.from=f<=t?f:t;AN.to=f<=t?t:f;render()}
 function inRange(from,to){return allTx().filter(t=>t.d>=from&&t.d<=to&&(!who||t.by===who))}
 function pctTxt(cur,prev){if(!prev)return'';const d=(cur-prev)/prev*100;return` <span class="${d>0?'neg':'pos'}" style="font-size:12px">${d>0?'+':''}${Math.round(d)}%</span>`}
-function vAn(){if(AN.p==='month'||AN.p==='prev')anPreset(AN.p);const seg=`<div class="seg">${[['per','Okres'],['cmp','Porównanie'],['bx','Puszka i Skarbonka'],['pj','Projekty']].map(([k,l])=>`<button class="${AN.mode===k?'on':''}" onclick="AN.mode='${k}';render()">${l}</button>`).join('')}</div>`;
-if(AN.mode==='cmp')return seg+vCompare();if(AN.mode==='bx')return seg+vBoxStats();if(AN.mode==='pj')return seg+vProjects();return seg+vPeriod()}
+function vAn(){if(AN.p==='month'||AN.p==='prev')anPreset(AN.p);const seg=`<div class="seg">${[['per','Okres'],['cmp','Porównanie'],['pj','Projekty']].map(([k,l])=>`<button class="${AN.mode===k?'on':''}" onclick="AN.mode='${k}';render()">${l}</button>`).join('')}</div>`;
+if(AN.mode==='cmp')return seg+vCompare();if(AN.mode==='pj')return seg+vProjects();return seg+vPeriod()}
 function vPeriod(){const {from,to}=AN,len=daysBetween(from,to),pTo=addDays(from,-1),pFrom=addDays(from,-len);
 const list=inRange(from,to),fl=flat(list),s=sums(list),pl=inRange(pFrom,pTo),ps=sums(pl),pfl=flat(pl),BL=balances(list,from,to),IN=BL.IN;
 const presets=[['month','Ten miesiąc'],['prev','Poprzedni'],['30d','30 dni'],['3m','3 miesiące'],['year','Ten rok']];
@@ -594,12 +563,14 @@ let h=`<div class="chips" style="margin-top:0">${presets.map(([k,l])=>`<button c
 <div class="grid2" style="margin-bottom:10px"><input type="date" id="af" value="${from}" onchange="anSet()"><input type="date" id="at" value="${to}" onchange="anSet()"></div>`+whoBar();
 if(!fl.length)return h+'<p class="muted">Brak wpisów w tym okresie.</p>';
 const expE=fl.filter(t=>!CAT[t.c]?.inc),incE=fl.filter(t=>CAT[t.c]?.inc&&t.c!=='dodatek');
-const effDays=Math.max(1,Math.min(len,daysBetween(from,today()<to?today():to)));
+const mvIds=new Set(movedExp(from,to).map(t=>t.id)),pmvIds=new Set(movedExp(pFrom,pTo).map(t=>t.id));
+const expBox=-expE.filter(t=>mvIds.has(t.id)).reduce((a,t)=>a+t.a,0),expIko=s.exp-expBox;
+const pc=perCat(),incPod=fl.filter(t=>pc&&t.c===pc).reduce((a,t)=>a+t.a,0),incDod=fl.filter(t=>t.c==='dodatek').reduce((a,t)=>a+t.a,0),incOth=BL.mainInc-incPod-incDod;
+const sub=(l,v)=>`<div class="faint" style="display:flex;justify-content:space-between;gap:6px;margin-top:2px"><span>${l}</span><span class="num">${fmt(v)}</span></div>`;
 h+=`<div class="card"><div class="muted">${dmyy(from)} – ${dmyy(to)} · ${len} ${len===1?'dzień':'dni'}</div>
-<div class="grid2" style="margin-top:8px"><div><div class="muted">Wydatki</div><div style="font-size:20px;font-weight:600">${fmt(s.exp)}${pctTxt(s.exp,ps.exp)}</div></div><div><div class="muted">Wpływy na konto</div><div style="font-size:20px;font-weight:600" class="pos">${fmt(BL.mainInc)}</div></div></div>
-<div class="grid2" style="margin-top:8px"><div><div class="muted">Saldo konta</div><div style="font-weight:600">${sgn(BL.mainBal)}</div></div><div><div class="muted">Średnio dziennie</div><div style="font-weight:600">${fmt(s.exp/effDays)}</div></div></div>
-<div class="grid2" style="margin-top:8px"><div><div class="faint">Przychód razem</div><div class="pos">${fmt(IN.total)}</div></div><div><div class="faint">Saldo razem (z Puszką i Skarbonką)</div><div>${sgn(BL.allBal)}</div></div></div>
-<div class="faint" style="margin-top:8px">${list.length} wpisów${ps.exp?` · poprzedni okres (${dmy(pFrom)}–${dmy(pTo)}): ${fmt(ps.exp)} zł wydatków`:''}</div></div>`;
+<div class="grid2" style="margin-top:8px"><div><div class="muted">Wydatki</div><div style="font-size:20px;font-weight:600">${fmt(s.exp)}${pctTxt(s.exp,ps.exp)}</div>${sub('konto główne',expIko)}${sub('Puszka/Skarbonka',expBox)}</div>
+<div><div class="muted">Wpływy</div><div style="font-size:20px;font-weight:600" class="pos">${fmt(BL.mainInc)}</div>${sub('konto główne'+(pc?' (PODSTAWA)':''),incPod)}${sub('Puszka/Skarbonka',incDod)}${Math.abs(incOth)>0.004?sub('inne wpływy',incOth):''}</div></div>
+<div class="grid2" style="margin-top:10px"><div><div class="muted">Saldo konta</div><div style="font-weight:600">${sgn(BL.mainBal)}</div></div><div><div class="muted">Przychód razem</div><div style="font-weight:600" class="pos">${fmt(IN.total)}</div></div></div></div>`;
 /* trend */
 const byMonth=len>62,b={};expE.forEach(t=>{const k=byMonth?t.d.slice(0,7):t.d;b[k]=(b[k]||0)-t.a});
 const keys=[];if(byMonth){let d=new Date(from.slice(0,7)+'-01T12:00');while(toIso(d).slice(0,7)<=to.slice(0,7)){keys.push(toIso(d).slice(0,7));d.setMonth(d.getMonth()+1)}}else{for(let d=from;d<=to;d=addDays(d,1))keys.push(d)}
@@ -608,19 +579,17 @@ h+=`<div class="card"><h2>Wydatki ${byMonth?'miesięcznie':'dziennie'}</h2><div 
 <div style="display:flex;gap:2px;margin-top:4px">${keys.map((k,i)=>`<div class="faint" style="flex:1;text-align:center;font-size:10px;overflow:visible;white-space:nowrap">${i%step===0?(byMonth?MNs[+k.slice(5)-1]:k.slice(8)):''}</div>`).join('')}</div>
 <div class="faint" style="margin-top:6px">Najwięcej: ${(()=>{const t=Object.entries(b).sort((a,c)=>c[1]-a[1])[0];return t?(byMonth?MN[+t[0].slice(5)-1]:dmy(t[0]))+' – '+fmt(t[1])+' zł':''})()}</div></div>`;
 /* kategorie */
-const by={},cnt={},pb={},ref={};expE.forEach(t=>{by[t.c]=(by[t.c]||0)-t.a;cnt[t.c]=(cnt[t.c]||0)+1;if(t.a>0)ref[t.c]=(ref[t.c]||0)+t.a});pfl.filter(t=>!CAT[t.c]?.inc).forEach(t=>{pb[t.c]=(pb[t.c]||0)-t.a});
+const cs=AN.cs||'all',inSel=(t,ids)=>cs==='all'||(cs==='box')===ids.has(t.id),expS=expE.filter(t=>inSel(t,mvIds)),sTot=-expS.reduce((a,t)=>a+t.a,0);
+const by={},cnt={},pb={},ref={};expS.forEach(t=>{by[t.c]=(by[t.c]||0)-t.a;cnt[t.c]=(cnt[t.c]||0)+1;if(t.a>0)ref[t.c]=(ref[t.c]||0)+t.a});pfl.filter(t=>!CAT[t.c]?.inc&&inSel(t,pmvIds)).forEach(t=>{pb[t.c]=(pb[t.c]||0)-t.a});
 const rc=Object.entries(by).filter(([,v])=>Math.abs(v)>0.004).sort((a,c)=>c[1]-a[1]),max=Math.max(1,...rc.map(r=>r[1]));
-h+=`<div class="card"><h2>Wydatki wg kategorii</h2>${rc.map(([c,v])=>{const C=catOf(c),p=pb[c]||0,d=v-p;return`<div style="margin:10px 0;cursor:pointer" onclick="openCatList('${c}')"><div class="row"><span>${C.e} ${esc(C.n)} <span class="faint">${cnt[c]}×</span></span><span class="amt">${fmt(v)} ›</span></div><div class="bar"><i style="width:${Math.max(0,v)/max*100}%;background:${C.c}"></i></div><div class="faint" style="margin-top:3px">${monthsIn(from,to).length===1&&cfg.budgets[c]?`<span style="color:${v>cfg.budgets[c]?'var(--red)':v>=0.8*cfg.budgets[c]?'#d97706':'inherit'}">limit ${fmt(cfg.budgets[c])} (${Math.round(v/cfg.budgets[c]*100)}%)</span> · `:''}${ref[c]?`wydano ${fmt(v+ref[c])}, zwroty ${fmt(ref[c])} · `:''}${s.exp?Math.round(v/s.exp*100):0}% wydatków${pfl.length?` · poprz. okres <span class="${d>0?'neg':'pos'}">${d>0?'+':'−'}${fmt(Math.abs(d))}</span>`:''}</div></div>`}).join('')}<div class="faint">Dotknij kategorii, żeby zobaczyć wpisy.</div></div>`;
+h+=`<div class="card"><h2>Wydatki wg kategorii</h2><div class="seg">${[['all','Razem'],['iko','IKO'],['box','Skarbonka/Puszka']].map(([k,l])=>`<button class="${cs===k?'on':''}" onclick="AN.cs='${k}';render()">${l}</button>`).join('')}</div><div class="row" style="margin:2px 0 4px"><span class="muted">${cs==='all'?'Wszystkie wydatki':cs==='iko'?'Wydatki z konta głównego':'Wydatki przeniesione z Puszki i Skarbonki'}</span><b class="amt">${fmt(sTot)} zł</b></div>${rc.length?'':'<p class="faint">Brak wydatków.</p>'}${rc.map(([c,v])=>{const C=catOf(c),p=pb[c]||0,d=v-p;return`<div style="margin:10px 0;cursor:pointer" onclick="openCatList('${c}')"><div class="row"><span>${C.e} ${esc(C.n)} <span class="faint">${cnt[c]}×</span></span><span class="amt">${fmt(v)} ›</span></div><div class="bar"><i style="width:${Math.max(0,v)/max*100}%;background:${C.c}"></i></div><div class="faint" style="margin-top:3px">${monthsIn(from,to).length===1&&cfg.budgets[c]?`<span style="color:${v>cfg.budgets[c]?'var(--red)':v>=0.8*cfg.budgets[c]?'#d97706':'inherit'}">limit ${fmt(cfg.budgets[c])} (${Math.round(v/cfg.budgets[c]*100)}%)</span> · `:''}${ref[c]?`wydano ${fmt(v+ref[c])}, zwroty ${fmt(ref[c])} · `:''}${sTot?Math.round(v/sTot*100):0}% wydatków${pfl.length?` · poprz. okres <span class="${d>0?'neg':'pos'}">${d>0?'+':'−'}${fmt(Math.abs(d))}</span>`:''}</div></div>`}).join('')}<div class="faint">Dotknij kategorii, żeby zobaczyć wpisy.</div></div>`;
 if(incE.length||IN.sk||IN.pu){const ib={};incE.forEach(t=>ib[t.c]=(ib[t.c]||0)+t.a);h+=`<div class="card"><h2>Przychód</h2>${Object.entries(ib).sort((a,c)=>c[1]-a[1]).map(([c,v])=>`<div class="row" style="padding:5px 0;cursor:pointer" onclick="openCatList('${c}')"><span>${catOf(c).e} ${esc(catOf(c).n)}</span><span class="amt pos">${fmt(v)} ›</span></div>`).join('')}${IN.sk?`<div class="row" style="padding:5px 0"><span>🐷 Wpłaty do Skarbonki</span><span class="amt pos">${fmt(IN.sk)}</span></div>`:''}${IN.pu?`<div class="row" style="padding:5px 0"><span>🫙 Wpłaty do Puszki</span><span class="amt pos">${fmt(IN.pu)}</span></div>`:''}<div class="faint" style="margin-top:6px">DODATEK DO PODSTAWY nie liczy się do przychodu – to pieniądze ze Skarbonki.</div></div>`}
 /* stałe vs zmienne */
 const fixed=-expE.filter(t=>t.r).reduce((a,t)=>a+t.a,0);let declE=0,unk=0;for(const ym of monthsIn(from,to))for(const r of cfg.recurring||[]){if(recSign(r)>0)continue;const a=amountFor(r,ym);if(a==null)unk++;else declE+=Math.abs(a)}
 h+=`<div class="card"><h2>Stałe i zmienne</h2><div class="row"><span>Stałe płatności</span><span class="amt">${fmt(fixed)} <span class="faint">${s.exp?Math.round(fixed/s.exp*100):0}%</span></span></div><div class="row" style="margin-top:4px"><span>Pozostałe wydatki</span><span class="amt">${fmt(s.exp-fixed)}</span></div>${declE||unk?`<div class="faint" style="margin-top:8px">Zaplanowane stałe wydatki w tym okresie: ${fmt(declE)} zł${unk?` (bez kwoty w ${unk} przypadkach)`:''}. Powyżej liczą się tylko faktycznie dodane wpisy.</div>`:''}</div>`;
-/* jedzenie w pracy */
-if(CAT.praca){const pr=expE.filter(t=>t.c==='praca');if(pr.length){const dd=new Set(pr.map(t=>t.d)).size,sm=-pr.reduce((a,t)=>a+t.a,0);h+=`<div class="card"><h2>${CAT.praca.e} ${esc(CAT.praca.n)}</h2><div>${fmt(sm)} zł · ${pr.length} płatności · dni z zakupem: ${dd}</div><div class="muted">Średnio ${fmt(sm/dd)} zł dziennie · ok. ${Math.round(sm/dd*21*12).toLocaleString('pl-PL')} zł rocznie</div></div>`}}
-/* sklepy */
-const merch={};list.filter(t=>t.a<0).forEach(t=>{const k=(t.n||'').trim()||catOf(t.c).n;merch[k]=(merch[k]||0)-t.a});
-const top=Object.entries(merch).sort((a,c)=>c[1]-a[1]).slice(0,8);
-h+=`<div class="card"><h2>Najwięcej wydane na</h2>${top.map(([n,v])=>`<div class="row" style="padding:4px 0"><span class="ell">${esc(n)}</span><span class="amt">${fmt(v)}</span></div>`).join('')}</div>`;
+/* największe pojedyncze płatności */
+const top=list.filter(t=>t.a<0&&t.c!=='dodatek').sort((x,y)=>x.a-y.a).slice(0,8);
+h+=`<div class="card"><h2>Największe pojedyncze płatności</h2>${top.map(t=>`<div class="row" style="padding:5px 0;cursor:pointer" onclick="openEdit('${t.id}')"><span class="grow"><span class="ell" style="display:block">${esc((t.n||'').trim()||catOf(t.c).n)}</span><span class="faint">${dmy(t.d)} · ${t.items&&t.items.length?'paragon':esc(catOf(t.c).n)}</span></span><span class="amt">${fmt(-t.a)}</span></div>`).join('')}</div>`;
 h+=`<button style="width:100%" onclick="copyCsvRange()">Kopiuj okres jako CSV</button>`;
 return h}
 function openCatList(c){const C=catOf(c);const l=flat(inRange(AN.from,AN.to)).filter(t=>t.c===c).sort((a,b)=>b.d.localeCompare(a.d));const sm=l.reduce((a,t)=>a+t.a,0);
@@ -1031,7 +1000,7 @@ if(!go){el.style.top='-50px';return}el.textContent='↻ Odświeżam…';el.style
 
 if('serviceWorker' in navigator&&!window.DEMO_API&&!window.google?.script?.run&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 /* ===== informacja o nowej wersji (GitHub Pages) ===== */
-const APP_VER='2026-12-09b';
+const APP_VER='2026-12-09d';
 let verShown=false;
 async function checkVersion(){if(window.DEMO_API||window.google?.script?.run||verShown||location.protocol!=='https:')return;try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APP_VER='([^']+)'/);
 if(m&&m[1]!==APP_VER){verShown=true;const d=document.createElement('div');d.className='undo';d.style.bottom='auto';d.style.top='calc(10px + env(safe-area-inset-top))';d.innerHTML='<span>Dostępna nowa wersja aplikacji</span><button>Odśwież</button>';d.querySelector('button').onclick=()=>{saveSess();location.reload()};document.body.appendChild(d)}}catch(e){}}
