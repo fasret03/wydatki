@@ -307,7 +307,20 @@ let preOk=false;if(pre&&pre.rows&&since===(cache?.since||0)){await Promise.all(p
 document.getElementById('nav').hidden=false;if(!view||!(MAIN_V.includes(view)||/^box:(puszka|skarbonka)$/.test(view)))view='start';vstack=MAIN_V.includes(view)?[view]:['start',view];render();navSync();if(outbox.length||!preOk)await sync();render();autoReview();
 if(lockMode!=='setup'&&meta.seed&&!allTx().length)offerSeed();checkShared()
 saveSess();pollT=setInterval(()=>{if(!document.hidden){sync();saveSess()}},30000)}
-let picking=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();saveSess();if(K&&!(picking&&Date.now()-picking<15*60*1000))document.body.classList.add('blur')}else if(K){const pk=picking&&Date.now()-picking<15*60*1000;picking=0;if(!pk&&hiddenAt&&Date.now()-hiddenAt>LOCK_AFTER)softLock();else if(!softLocked){document.body.classList.remove('blur');sync();saveSess()}}});
+let picking=0;function onHide(){if(!hiddenAt)hiddenAt=Date.now();saveSess();if(K&&!(picking&&Date.now()-picking<15*60*1000))document.body.classList.add('blur')}
+function onShow(){if(document.hidden)return;const away=hiddenAt?Date.now()-hiddenAt:0;hiddenAt=0;
+if(!K){document.body.classList.remove('blur');return}
+const pk=picking&&Date.now()-picking<15*60*1000;if(away)picking=0;
+if(!pk&&away>LOCK_AFTER)softLock();else if(!softLocked&&away){sync();saveSess()}fixBlur()}
+/* bezpiecznik: zamazany ekran bez okna blokady nie może zostać */
+function fixBlur(){if(document.hidden||!document.body.classList.contains('blur')||document.getElementById('slock'))return;if(softLocked&&K){softLocked=false;softLock()}else{softLocked=false;document.body.classList.remove('blur')}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)onHide();else onShow()});
+window.addEventListener('pagehide',onHide);window.addEventListener('pageshow',onShow);window.addEventListener('focus',onShow);document.addEventListener('resume',onShow);
+window.addEventListener('pointerdown',fixBlur,true);setInterval(fixBlur,1500);
+/* gdyby coś poszło nie tak – pokaż błąd zamiast pustego ekranu */
+function showErr(m){try{if(document.getElementById('errbar'))return;const d=document.createElement('div');d.id='errbar';d.style.cssText='position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:99;background:#b91c1c;color:#fff;padding:10px 12px;border-radius:12px;font-size:13px';
+d.innerHTML='Błąd aplikacji: '+esc(String(m).slice(0,200))+'<br><button style="margin-top:6px;background:#fff;color:#b91c1c;border:none;padding:6px 10px;border-radius:8px" onclick="location.reload()">Odśwież</button> <span style="opacity:.85">– zrób zrzut ekranu</span>';document.body.appendChild(d)}catch(e){}}
+window.addEventListener('error',e=>showErr(e.message||e));window.addEventListener('unhandledrejection',e=>{const m=e.reason&&e.reason.message||String(e.reason);if(!/fetch|network|HTTP|NetworkError|Load failed|abort/i.test(m))showErr(m)});
 
 function askMe(){sheet(`<h2>Kto korzysta z tego telefonu?</h2><p class="muted">Każdy wpis będzie oznaczony, kto go dodał.</p><div class="grid2">${cfg.users.map(u=>`<button onclick="setMe('${esc(u)}')" style="height:52px">${esc(u)}</button>`).join('')}</div>`)}
 function setMe(u){me=u;LS.set('wyd2_me',u);closeSheet();render();if(meta.seed&&!allTx().length)offerSeed()}
@@ -980,7 +993,7 @@ if(!go){el.style.top='-50px';return}el.textContent='↻ Odświeżam…';el.style
 
 if('serviceWorker' in navigator&&!window.DEMO_API&&!window.google?.script?.run&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 /* ===== informacja o nowej wersji (GitHub Pages) ===== */
-const APP_VER='2026-12-08e';
+const APP_VER='2026-12-09a';
 let verShown=false;
 async function checkVersion(){if(window.DEMO_API||window.google?.script?.run||verShown||location.protocol!=='https:')return;try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APP_VER='([^']+)'/);
 if(m&&m[1]!==APP_VER){verShown=true;const d=document.createElement('div');d.className='undo';d.style.bottom='auto';d.style.top='calc(10px + env(safe-area-inset-top))';d.innerHTML='<span>Dostępna nowa wersja aplikacji</span><button>Odśwież</button>';d.querySelector('button').onclick=()=>{saveSess();location.reload()};document.body.appendChild(d)}}catch(e){}}
