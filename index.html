@@ -498,11 +498,12 @@ let bnet=0,bout=0;for(const b of ['puszka','skarbonka'])for(const t of boxRows(b
 const IN=incomeOf(from,to);return{exp:m.exp,mainInc:m.inc,mainBal:m.bal,IN,boxOut:bout,allBal:m.bal+bnet-dod}}
 const sgn=v=>`<b class="${v<0?'neg':'pos'}">${v<0?'−':'+'}${fmt(Math.abs(v))}</b>`;
 function boxTiles(){return BOXES.map(([b,n,e])=>{const bal=boxBal(b);return`<div class="card tile" onclick="go('box:${b}')"><span class="tic">${e}</span><span class="grow"><span class="t">${n}</span><span class="v ${bal<0?'neg':''}">${bal<0?'−':''}${fmt(Math.abs(bal))} zł</span></span><span class="chev">›</span></div>`}).join('')}
-function vBox(){const b=view.slice(4),l=boxAll(b),bal=boxBal(b);const by={};l.forEach(t=>(by[t.d]=by[t.d]||[]).push(t));
+function vBox(){const b=view.slice(4),hideMv=LS.get('wyd2_hidemv',false),all=boxAll(b),l=hideMv?all.filter(t=>!t.linked):all,nHid=all.length-l.length,bal=boxBal(b);const by={};l.forEach(t=>(by[t.d]=by[t.d]||[]).push(t));
 return`<div class="month"><button onclick="go('start')" aria-label="Wróć">‹</button><h1>${boxIcon(b)} ${boxName(b)}</h1><span style="width:40px"></span></div>
 <div class="card"><div class="muted">Saldo</div><div class="big ${bal<0?'neg':''}">${bal<0?'−':''}${fmt(Math.abs(bal))} zł</div>
 <div class="grid2" style="margin-top:12px"><button class="primary" style="height:50px" onclick="openBox('${b}',null,1)">＋ Wpłata</button><button style="height:50px" onclick="openBox('${b}',null,0)">− Wypłata</button></div><button style="width:100%;margin-top:8px" onclick="openTransfer('${b}')">⇄ Przenieś do ${boxNameTo(otherBox(b))}</button>
 <div class="faint" style="margin-top:8px">${b==='skarbonka'?'Wpisy z konta głównego w kategorii „DODATEK DO PODSTAWY” zmniejszają saldo Skarbonki.':'Wypłatę z Puszki możesz przenieść do historii konta głównego – stuknij ją.'}</div></div>
+<div class="row" style="margin:4px 4px 0"><label class="muted" style="display:flex;align-items:center;gap:8px"><input type="checkbox" style="width:20px;height:20px" ${hideMv?'checked':''} onchange="LS.set('wyd2_hidemv',this.checked);render()">Ukryj przeniesione na konto główne</label>${hideMv&&nHid?`<span class="faint">ukryto ${nHid}</span>`:''}</div>
 ${Object.keys(by).length?Object.entries(by).map(([d,ls])=>`<div class="day"><span>${dmyy(d)}</span></div><div class="card" style="padding:4px 14px">${ls.map(t=>`<div class="tx" onclick="${t.linked?`openEdit('${t.id}')`:t.tr?`openTransfer('${b}','${t.g}')`:`openBox('${b}','${t.id}')`}"><div class="grow"><div class="ell">${t.tr?(t.a<0?'⇄ Do '+boxNameTo(t.tr):boxNameFrom(t.tr))+(t.n?' · '+esc(t.n):''):esc(t.n||(t.a>0?'Wpłata':'Wypłata'))}</div>${t.linked?'<div class="faint">z konta głównego · DODATEK DO PODSTAWY</div>':t.tr?'<div class="faint">przeniesienie środków</div>':''}</div><div class="amt ${t.a<0?'neg':'pos'}">${t.a<0?'−':'+'}${fmt(Math.abs(t.a))}</div></div>`).join('')}</div>`).join(''):'<p class="muted" style="margin-top:16px">Brak wpisów.</p>'}`}
 
 const otherBox=b=>b==='puszka'?'skarbonka':'puszka';
@@ -536,6 +537,42 @@ function saveBox(){keepBX();if(!BX.a){document.getElementById('bxerr').textConte
 const o={k:'box',b:BX.b,d:BX.d,a:(BX.inc?1:-1)*BX.a,n:BX.n.trim(),t:BX.id?(rows[BX.id]?.p?.t||Date.now()):Date.now()};put(BX.id||uid(),o);closeSheet();render();toast('Zapisano')}
 function delBox(){const id=BX.id,r=rows[id];if(!r)return;const p=clone(r.p);put(id,r.p,true);closeSheet();render();showUndo('Usunięto wpis',()=>undoRestore([[id,p]]))}
 
+/* ===== statystyki Puszki i Skarbonki ===== */
+/* wydatki przeniesione z Puszki/Skarbonki: oznaczone fb, a starsze rozpoznawane po parze z DODATKIEM (ta sama data, kwota, tytuł) */
+function movedExp(from,to){const dod=allTx().filter(t=>t.c==='dodatek'&&t.fromBox);
+return allTx().filter(t=>t.d>=from&&t.d<=to&&t.a<0&&t.c!=='dodatek'&&(t.fb||dod.some(x=>x.d===t.d&&Math.abs(x.a-(-t.a))<0.005&&(x.n||'')===(t.n||''))))
+.map(t=>Object.assign({},t,{fb:t.fb||(dod.find(x=>x.d===t.d&&Math.abs(x.a+t.a)<0.005&&(x.n||'')===(t.n||''))||{}).bx||'skarbonka'}))}
+function boxStat(b,from,to){const r={in:0,inTr:0,out:0,outMain:0,outTr:0,end:0};
+for(const t of boxAll(b)){if(t.d<=to)r.end+=t.a;if(t.d<from||t.d>to)continue;
+if(t.a>0){if(t.tr)r.inTr+=t.a;else r.in+=t.a}else{const v=-t.a;if(t.linked)r.outMain+=v;else if(t.tr)r.outTr+=v;else r.out+=v}}return r}
+function anHead(){const {from,to}=AN,presets=[['month','Ten miesiąc'],['prev','Poprzedni'],['30d','30 dni'],['3m','3 miesiące'],['year','Ten rok']];
+return`<div class="chips" style="margin-top:0">${presets.map(([k,l])=>`<button class="chip ${AN.p===k?'on':''}" onclick="anPreset('${k}');render()">${l}</button>`).join('')}</div>
+<div class="grid2" style="margin-bottom:10px"><input type="date" id="af" value="${from}" onchange="anSet()"><input type="date" id="at" value="${to}" onchange="anSet()"></div>`}
+let BXS={dod:0,mv:0};
+const plN=(n,a,b,c)=>n===1?a:(n%10>=2&&n%10<=4&&(n%100<12||n%100>14))?b:c;
+function vBoxStats(){const {from,to}=AN;let h=anHead()+`<div class="faint" style="margin:-4px 4px 10px">${dmyy(from)} – ${dmyy(to)}</div>`;
+/* 1. DODATEK DO PODSTAWY */
+const dl=flat(allTx().filter(t=>t.d>=from&&t.d<=to)).filter(t=>t.c==='dodatek').sort((a,b)=>b.d.localeCompare(a.d));
+const dsum=dl.reduce((a,t)=>a+t.a,0),src=b=>dl.filter(t=>(t.bx||'skarbonka')===b).reduce((a,t)=>a+t.a,0);
+h+=`<div class="card"><div class="muted">Wypłacono na konto główne (DODATEK DO PODSTAWY)</div><div class="big">${fmt(dsum)} zł</div>
+<div class="faint">${BOXES.map(([b,n,e])=>`${e} ${n}: ${fmt(src(b))} zł`).join(' · ')} · ${dl.length} ${plN(dl.length,'wpis','wpisy','wpisów')}</div>
+${dl.length?`<button class="small" style="margin-top:10px" onclick="BXS.dod=!BXS.dod;render()">${BXS.dod?'Ukryj listę':'Pokaż listę'}</button>`:''}
+${BXS.dod?dl.map(t=>`<div class="tx" onclick="openEdit('${t.id}')"><div class="grow"><div class="ell">${esc(t.n||'Dodatek do podstawy')}</div><div class="faint">${dmy(t.d)} · ${boxIcon(t.bx||'skarbonka')} ${boxName(t.bx||'skarbonka')}</div></div><div class="amt pos">+${fmt(t.a)}</div></div>`).join(''):''}</div>`;
+/* 2. wydatki przeniesione – wg kategorii */
+const mv=movedExp(from,to),fm=flat(mv),by={};fm.forEach(t=>{by[t.c]=(by[t.c]||0)-t.a});const ent=Object.entries(by).sort((a,b)=>b[1]-a[1]),msum=ent.reduce((a,[,v])=>a+v,0),mx=ent[0]?ent[0][1]:1;
+h+=`<div class="card"><h2>Wydatki przeniesione z Puszki i Skarbonki</h2>${ent.length?`<div class="row" style="margin-bottom:4px"><span class="muted">Razem ${mv.length} ${plN(mv.length,'wydatek','wydatki','wydatków')}</span><b class="amt">${fmt(msum)} zł</b></div>
+${ent.map(([c,v])=>`<div style="padding:6px 0"><div class="row"><span class="ell">${catOf(c).e} ${esc(catOf(c).n)}</span><span class="amt">${fmt(v)}</span></div><div class="bar"><i style="width:${v/mx*100}%;background:${catOf(c).c}"></i></div></div>`).join('')}
+<button class="small" style="margin-top:8px" onclick="BXS.mv=!BXS.mv;render()">${BXS.mv?'Ukryj listę':'Pokaż listę'}</button>
+${BXS.mv?mv.sort((a,b)=>b.d.localeCompare(a.d)).map(t=>`<div class="tx" onclick="openEdit('${t.id}')"><div class="ic" style="background:${(catOf(t.c).c||'#8a8f9c')+'22'}">${catOf(t.c).e}</div><div class="grow"><div class="ell">${esc(t.n||catOf(t.c).n)}</div><div class="faint">${dmy(t.d)} · ${boxIcon(t.fb)} ${boxName(t.fb)}</div></div><div class="amt neg">−${fmt(-t.a)}</div></div>`).join(''):''}`:'<p class="faint" style="margin:0">Brak wydatków przeniesionych w tym okresie.</p>'}</div>`;
+/* 4. każde pudełko osobno */
+h+=BOXES.map(([b,n,e])=>{const r=boxStat(b,from,to),inT=r.in+r.inTr,outT=r.out+r.outMain+r.outTr,ln=(l,v,cls)=>`<div class="row" style="padding:3px 0"><span class="muted">${l}</span><span class="amt ${cls||''}">${v}</span></div>`;
+return`<div class="card"><div class="row"><h2 style="margin:0">${e} ${n}</h2><button class="small" onclick="go('box:${b}')">Otwórz ›</button></div>
+<div class="grid2" style="margin:10px 0 6px"><div><div class="muted">Wpłacono</div><div style="font-size:20px;font-weight:650" class="pos">+${fmt(inT)}</div></div><div><div class="muted">Wypłacono</div><div style="font-size:20px;font-weight:650" class="neg">−${fmt(outT)}</div></div></div>
+${r.inTr?ln('w tym wpłaty',fmt(r.in))+ln('w tym przeniesione '+(otherBox(b)==='puszka'?'z Puszki':'ze Skarbonki'),fmt(r.inTr)):''}
+${ln('na konto główne (DODATEK)',fmt(r.outMain))}${ln('inne wypłaty',fmt(r.out))}${r.outTr?ln('przeniesione do '+boxNameTo(otherBox(b)),fmt(r.outTr)):''}
+<div style="border-top:1px solid var(--bd);margin-top:6px;padding-top:6px">${ln('Zmiana w okresie',(inT-outT<0?'−':'+')+fmt(Math.abs(inT-outT)),inT-outT<0?'neg':'pos')}${ln('Saldo na koniec okresu',fmt(r.end)+' zł')}</div></div>`}).join('');
+return h}
+
 /* ===== analiza za okres ===== */
 const AN={p:'month',from:'',to:'',mode:'per'};
 function anPreset(p){const t=today(),y=+t.slice(0,4),m=+t.slice(5,7);AN.p=p;
@@ -548,8 +585,8 @@ anPreset('month');
 function anSet(){const f=document.getElementById('af').value,t=document.getElementById('at').value;if(!f||!t)return;AN.p='custom';AN.from=f<=t?f:t;AN.to=f<=t?t:f;render()}
 function inRange(from,to){return allTx().filter(t=>t.d>=from&&t.d<=to&&(!who||t.by===who))}
 function pctTxt(cur,prev){if(!prev)return'';const d=(cur-prev)/prev*100;return` <span class="${d>0?'neg':'pos'}" style="font-size:12px">${d>0?'+':''}${Math.round(d)}%</span>`}
-function vAn(){const seg=`<div class="seg">${[['per','Okres'],['cmp','Porównanie'],['pj','Projekty']].map(([k,l])=>`<button class="${AN.mode===k?'on':''}" onclick="AN.mode='${k}';render()">${l}</button>`).join('')}</div>`;
-if(AN.mode==='cmp')return seg+vCompare();if(AN.mode==='pj')return seg+vProjects();return seg+vPeriod()}
+function vAn(){if(AN.p==='month'||AN.p==='prev')anPreset(AN.p);const seg=`<div class="seg">${[['per','Okres'],['cmp','Porównanie'],['bx','Puszka i Skarbonka'],['pj','Projekty']].map(([k,l])=>`<button class="${AN.mode===k?'on':''}" onclick="AN.mode='${k}';render()">${l}</button>`).join('')}</div>`;
+if(AN.mode==='cmp')return seg+vCompare();if(AN.mode==='bx')return seg+vBoxStats();if(AN.mode==='pj')return seg+vProjects();return seg+vPeriod()}
 function vPeriod(){const {from,to}=AN,len=daysBetween(from,to),pTo=addDays(from,-1),pFrom=addDays(from,-len);
 const list=inRange(from,to),fl=flat(list),s=sums(list),pl=inRange(pFrom,pTo),ps=sums(pl),pfl=flat(pl),BL=balances(list,from,to),IN=BL.IN;
 const presets=[['month','Ten miesiąc'],['prev','Poprzedni'],['30d','30 dni'],['3m','3 miesiące'],['year','Ten rok']];
@@ -656,6 +693,7 @@ if(F._fromBox)F.inc=0;const sign=F.inc?1:-1;let c=split?'':(F.c||guessCat(F.n)||
 const t=F.id?Object.assign(clone(F.old),{d:F.d,a:sign*a,c,n:(F.n||'').trim()}):{d:F.d,a:sign*a,c,n:(F.n||'').trim(),s:'man'};
 if(split)t.items=F.items.map(i=>({n:i.n,a:i.a,c:i.c}));else delete t.items;
 if(F.r)t.r=F.r;else if(F.rTouched)delete t.r;if(F.pj)t.pj=F.pj;else delete t.pj;if(t.s==='auto')t.s='man';
+if(F._fromBox&&!F.id)t.fb=F._fromBox.b;
 if(F._learn){Object.assign(cfg.irules,F._learn);F._learn=null;saveCfg()}
 if(F.id){updTx(F.id,t);if(!split&&F.n&&c!==F.old.c)learn(F.n,c)}else{addTx(t,F.rTouched);if(!split&&F.n&&F.c&&guessCat(F.n)!==F.c)learn(F.n,F.c)}
 if(F._fromBox&&!F.id){const fb=F._fromBox,br=rows[fb.id];addTx({d:F.d,a:a,c:'dodatek',n:(F.n||'').trim()||'Dodatek do podstawy',s:'man',bx:fb.b,fromBox:1},true);if(br&&!br.x)put(fb.id,br.p,true);F._fromBox=null;month=keyFor(F.d);closeSheet();render();toast('Przeniesiono do historii konta głównego');checkLimits(t,null);return}
@@ -993,7 +1031,7 @@ if(!go){el.style.top='-50px';return}el.textContent='↻ Odświeżam…';el.style
 
 if('serviceWorker' in navigator&&!window.DEMO_API&&!window.google?.script?.run&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 /* ===== informacja o nowej wersji (GitHub Pages) ===== */
-const APP_VER='2026-12-09a';
+const APP_VER='2026-12-09b';
 let verShown=false;
 async function checkVersion(){if(window.DEMO_API||window.google?.script?.run||verShown||location.protocol!=='https:')return;try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APP_VER='([^']+)'/);
 if(m&&m[1]!==APP_VER){verShown=true;const d=document.createElement('div');d.className='undo';d.style.bottom='auto';d.style.top='calc(10px + env(safe-area-inset-top))';d.innerHTML='<span>Dostępna nowa wersja aplikacji</span><button>Odśwież</button>';d.querySelector('button').onclick=()=>{saveSess();location.reload()};document.body.appendChild(d)}}catch(e){}}
