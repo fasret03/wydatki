@@ -121,7 +121,7 @@ const catOf=id=>CAT[id]||(id?CAT.inne||NOCAT:NOCAT);
 const KEYW=[['głodny','praca'],['glodny','praca'],['niedźwiedź','praca'],['jedzenie praca','praca'],['biedronka','spoz'],['lidl','spoz'],['merkus','spoz'],['żabka','spoz'],['zabka','spoz'],['kaufland','spoz'],['auchan','spoz'],['dino','spoz'],['netto','spoz'],['stokrotka','spoz'],['kfc','miasto'],['mcdonald','miasto'],['pizza','miasto'],['burger','miasto'],['pyszne','miasto'],['kredyt','kredyt'],['rata','kredyt'],['raty','kredyt'],['energa','rach'],['play','rach'],['gmina','rach'],['ubezpieczenie','rach'],['polecenie zapłaty','rach'],['pz wewn','rach'],['orlen','auto'],['circle k','auto'],['shell','auto'],[' bp ','auto'],['moya','auto'],['paliwo','auto'],['parking','auto'],['reserved','ubr'],['ccc','ubr'],['sinsay','ubr'],['h&m','ubr'],['zalando','ubr'],['rossmann','drog'],['hebe','drog'],['action','dom'],['jysk','dom'],['castorama','dom'],['leroy','dom'],['obi','dom'],['ikea','dom'],['rośliny','dom'],['supernak','rozr'],['gokart','rozr'],['kino','rozr'],['prezent','prez']];
 /* produkty z paragonu → kategoria (pozostałe idą do kategorii sklepu) */
 const ITEM_KEYW=[['szampon','drog'],['pasta do z','drog'],['szczotecz','drog'],['mydło','drog'],['mydlo','drog'],['dezodor','drog'],['antyperspir','drog'],['żel pod','drog'],['zel pod','drog'],['papier toal','drog'],['ręcznik pap','drog'],['recznik pap','drog'],['chusteczki','drog'],['pieluch','drog'],['podpaski','drog'],['krem','drog'],['proszek','dom'],['płyn do','dom'],['plyn do','dom'],['kapsułki','dom'],['kapsulki','dom'],['domestos','dom'],['worki','dom'],['folia','dom'],['zmywak','dom'],['gąbk','dom'],['żarówk','dom'],['zarowk','dom'],['bateri','dom'],['świec','dom'],['ziemia','dom'],['nawóz','dom'],['kwiat','dom'],['karma','dom'],['żwirek','dom']];
-const DEF_CFG={k:'cfg',per:'pay',perCat:'',budget:0,budgets:{},projects:[],rules:{},irules:{},recurring:[],cats:null,users:[],shortcuts:[{n:'Jedzenie praca',c:'praca'},{n:'Biedronka',c:'spoz'},{n:'Paliwo',c:'auto'},{n:'KFC',c:'miasto'}]};
+const DEF_CFG={k:'cfg',open:null,per:'pay',perCat:'',budget:0,budgets:{},projects:[],rules:{},irules:{},recurring:[],cats:null,users:[],shortcuts:[{n:'Jedzenie praca',c:'praca'},{n:'Biedronka',c:'spoz'},{n:'Paliwo',c:'auto'},{n:'KFC',c:'miasto'}]};
 const MN=['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'];
 const MNs=['sty','lut','mar','kwi','maj','cze','lip','sie','wrz','paź','lis','gru'];
 const DN=['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota'];
@@ -197,7 +197,7 @@ function m3map(b,l,r){b=b||{};l=l||{};const o=Object.assign({},r||{});for(const 
 function m3arr(b,l,r,key){b=b||[];l=l||[];r=r||[];const bm=new Map(b.map(x=>[key(x),x])),lm=new Map(l.map(x=>[key(x),x])),seen=new Set(),out=[];
 for(const x of r){const k=key(x);seen.add(k);if(bm.has(k)&&!lm.has(k))continue;const lx=lm.get(k);out.push(lx&&J(lx)!==J(bm.get(k))?lx:x)}
 for(const x of l){const k=key(x);if(!seen.has(k)&&!bm.has(k))out.push(x)}return out}
-function mergeCfg(b,l,r){b=b||{};const o=Object.assign({},r);if(J(l.budget)!==J(b.budget))o.budget=l.budget;
+function mergeCfg(b,l,r){b=b||{};const o=Object.assign({},r);for(const k of ['budget','open','per','perCat'])if(J(l[k])!==J(b[k]))o[k]=l[k];
 for(const k of ['rules','irules','budgets'])o[k]=m3map(b[k],l[k],r[k]);
 for(const [k,f] of [['cats',x=>x.id],['recurring',x=>x.id],['projects',x=>x.id],['shortcuts',x=>x.n+'|'+x.c]])o[k]=m3arr(b[k],l[k],r[k],f);o.k='cfg';return o}
 const MAXV=45000;
@@ -396,7 +396,7 @@ function vStart(){const R=perRange(month),list=txOfMonth(month),s=sums(list),rf=
 const BL=balances(list,R.from,perTo(R)),IN=BL.IN;
 let budget='';if(cfg.budget>0&&!who){const p=Math.min(100,s.exp/cfg.budget*100);budget=`<div class="bar" style="margin-top:12px"><i style="width:${p}%;background:${p>=100?'var(--red)':'var(--ac)'}"></i></div><div class="faint" style="margin-top:6px">Budżet ${fmt(cfg.budget)} zł · zostało ${fmt(cfg.budget-s.exp)} zł</div>`}
 return monthBar()+whoBar()+`<div class="card main"><div class="muted">Wydatki w miesiącu</div><div class="big">${fmt(s.exp)} zł</div>${rf?`<div class="faint">po odjęciu zwrotów ${fmt(rf)} zł</div>`:''}
-<div class="row" style="margin-top:10px"><span class="muted">Wpływy na konto <b class="pos">${fmt(BL.mainInc)}</b></span><span class="muted">Saldo konta ${sgn(BL.mainBal)}</span></div>${budget}
+<div class="row" style="margin-top:10px"><span class="muted">Wpływy na konto <b class="pos">${fmt(BL.mainInc)}</b></span><span class="muted">Saldo konta ${sgn(BL.mainBal)}</span></div>${Math.abs(BL.carry)>0.004?`<div class="faint" style="text-align:right;margin-top:2px">z poprzedniego okresu ${BL.carry<0?'−':'+'}${fmt(Math.abs(BL.carry))} · w tym okresie ${BL.perBal<0?'−':'+'}${fmt(Math.abs(BL.perBal))}</div>`:''}${budget}
 <div class="mfoot"><div class="row"><span class="faint">Przychód razem <b class="pos">${fmt(IN.total)}</b></span><span class="faint">Saldo razem ${sgn(BL.allBal)}</span></div>
 ${IN.sk||IN.pu||BL.boxOut?`<div class="faint" style="margin-top:2px">podstawa ${fmt(IN.base)}${IN.sk?` + Skarbonka ${fmt(IN.sk)}`:''}${IN.pu?` + Puszka ${fmt(IN.pu)}`:''}${BL.boxOut?` · wypłaty z Puszki/Skarbonki ${fmt(BL.boxOut)}`:''}</div>`:''}</div></div>
 <div class="grid2 boxes">${boxTiles()}</div>
@@ -493,9 +493,17 @@ const boxIn=(b,from,to)=>boxRows(b).filter(t=>t.a>0&&!t.tr&&t.d>=from&&t.d<=to).
 function incomeOf(from,to){const base=flat(allTx().filter(t=>t.d>=from&&t.d<=to)).filter(t=>CAT[t.c]?.inc&&t.c!=='dodatek').reduce((a,t)=>a+t.a,0);
 const sk=boxIn('skarbonka',from,to),pu=boxIn('puszka',from,to);return{base,sk,pu,total:base+sk+pu}}
 /* dwa salda: konto główne (z DODATKIEM, bo te pieniądze wpłynęły na konto) oraz razem z Puszką i Skarbonką */
-function balances(list,from,to){const m=sums(list),dod=flat(list).filter(t=>t.c==='dodatek').reduce((a,t)=>a+t.a,0);
+/* saldo konta głównego przechodzi z okresu na okres (także na minusie).
+ Punkt odniesienia: stan z PKO wpisany w Ustawieniach (cfg.open = {a: kwota, d: dzień, wliczając wpisy z tego dnia}).
+ Bez niego liczymy od zera od pierwszego wpisu. */
+const sumA=l=>flat(l).reduce((a,t)=>a+t.a,0);
+function carryBefore(X){const all=allTx(),o=cfg.open;
+if(o&&o.d){return o.a+sumA(all.filter(t=>t.d>o.d&&t.d<X))-sumA(all.filter(t=>t.d>=X&&t.d<=o.d))}
+return sumA(all.filter(t=>t.d<X))}
+const boxAt=(b,to)=>boxAll(b).filter(t=>t.d<=to).reduce((a,t)=>a+t.a,0);
+function balances(list,from,to){const m=sums(list),dod=flat(list).filter(t=>t.c==='dodatek').reduce((a,t)=>a+t.a,0),carry=who?0:carryBefore(from);
 let bnet=0,bout=0;for(const b of ['puszka','skarbonka'])for(const t of boxRows(b))if(t.d>=from&&t.d<=to){bnet+=t.a;if(t.a<0&&!t.tr)bout-=t.a}
-const IN=incomeOf(from,to);return{exp:m.exp,mainInc:m.inc,mainBal:m.bal,IN,boxOut:bout,allBal:m.bal+bnet-dod}}
+const IN=incomeOf(from,to);return{exp:m.exp,mainInc:m.inc,carry,perBal:m.bal,mainBal:carry+m.bal,IN,boxOut:bout,allBal:carry+m.bal+boxAt('puszka',to)+boxAt('skarbonka',to),_unused:bnet-dod}}
 const sgn=v=>`<b class="${v<0?'neg':'pos'}">${v<0?'−':'+'}${fmt(Math.abs(v))}</b>`;
 function boxTiles(){return BOXES.map(([b,n,e])=>{const bal=boxBal(b);return`<div class="card tile" onclick="go('box:${b}')"><span class="tic">${e}</span><span class="grow"><span class="t">${n}</span><span class="v ${bal<0?'neg':''}">${bal<0?'−':''}${fmt(Math.abs(bal))} zł</span></span><span class="chev">›</span></div>`}).join('')}
 function vBox(){const b=view.slice(4),hideMv=LS.get('wyd2_hidemv',false),all=boxAll(b),l=hideMv?all.filter(t=>!t.linked):all,nHid=all.length-l.length,bal=boxBal(b);const by={};l.forEach(t=>(by[t.d]=by[t.d]||[]).push(t));
@@ -566,11 +574,11 @@ const expE=fl.filter(t=>!CAT[t.c]?.inc),incE=fl.filter(t=>CAT[t.c]?.inc&&t.c!=='
 const mvIds=new Set(movedExp(from,to).map(t=>t.id)),pmvIds=new Set(movedExp(pFrom,pTo).map(t=>t.id));
 const expBox=-expE.filter(t=>mvIds.has(t.id)).reduce((a,t)=>a+t.a,0),expIko=s.exp-expBox;
 const pc=perCat(),incPod=fl.filter(t=>pc&&t.c===pc).reduce((a,t)=>a+t.a,0),incDod=fl.filter(t=>t.c==='dodatek').reduce((a,t)=>a+t.a,0),incOth=BL.mainInc-incPod-incDod;
-const sub=(l,v)=>`<div class="faint" style="display:flex;justify-content:space-between;gap:6px;margin-top:2px"><span>${l}</span><span class="num">${fmt(v)}</span></div>`;
+const sub=(l,v)=>`<div class="faint" style="display:flex;justify-content:space-between;gap:6px;margin-top:2px"><span>${l}</span><span class="num">${v<0?'−':''}${fmt(Math.abs(v))}</span></div>`;
 h+=`<div class="card"><div class="muted">${dmyy(from)} – ${dmyy(to)} · ${len} ${len===1?'dzień':'dni'}</div>
 <div class="grid2" style="margin-top:8px"><div><div class="muted">Wydatki</div><div style="font-size:20px;font-weight:600">${fmt(s.exp)}${pctTxt(s.exp,ps.exp)}</div>${sub('konto główne',expIko)}${sub('Puszka/Skarbonka',expBox)}</div>
 <div><div class="muted">Wpływy</div><div style="font-size:20px;font-weight:600" class="pos">${fmt(BL.mainInc)}</div>${sub('konto główne'+(pc?' (PODSTAWA)':''),incPod)}${sub('Puszka/Skarbonka',incDod)}${Math.abs(incOth)>0.004?sub('inne wpływy',incOth):''}</div></div>
-<div class="grid2" style="margin-top:10px"><div><div class="muted">Saldo konta</div><div style="font-weight:600">${sgn(BL.mainBal)}</div></div><div><div class="muted">Przychód razem</div><div style="font-weight:600" class="pos">${fmt(IN.total)}</div></div></div></div>`;
+<div class="grid2" style="margin-top:10px"><div><div class="muted">Saldo konta</div><div style="font-weight:600">${sgn(BL.mainBal)}</div>${Math.abs(BL.carry)>0.004?sub('z poprzedniego',BL.carry)+sub('w tym okresie',BL.perBal):''}</div><div><div class="muted">Przychód razem</div><div style="font-weight:600" class="pos">${fmt(IN.total)}</div></div></div></div>`;
 /* trend */
 const byMonth=len>62,b={};expE.forEach(t=>{const k=byMonth?t.d.slice(0,7):t.d;b[k]=(b[k]||0)-t.a});
 const keys=[];if(byMonth){let d=new Date(from.slice(0,7)+'-01T12:00');while(toIso(d).slice(0,7)<=to.slice(0,7)){keys.push(toIso(d).slice(0,7));d.setMonth(d.getMonth()+1)}}else{for(let d=from;d<=to;d=addDays(d,1))keys.push(d)}
@@ -611,6 +619,11 @@ ${cfg.shortcuts.length<6?'<button style="width:100%;margin-top:8px" onclick="ope
 ${Object.keys(cfg.irules).length?`<div class="card"><h2>Zapamiętane produkty z paragonów</h2>${Object.entries(cfg.irules).sort().map(([k,c])=>`<div class="row" style="padding:5px 0;border-top:1px solid var(--bd)"><span class="ell">${esc(k)} → ${esc(catOf(c).n)}</span><button class="small del" onclick="delIRule(${jsq(k)})" aria-label="Usuń">✕</button></div>`).join('')}</div>`:''}
 <div class="card"><h2>Eksport</h2><button style="width:100%" onclick="copyCsv()">Kopiuj okres „${perLabel(month).toLowerCase()}” jako CSV</button><div class="faint" style="margin-top:6px">Wklej do Excela lub arkusza. Dowolny okres skopiujesz w Analizie.</div></div>
 ${bkCard()}
+<div class="card"><h2>Stan konta głównego</h2>${cfg.open&&cfg.open.d?`<div class="row"><span class="muted">Ustawiony stan na koniec ${dmyy(cfg.open.d)}</span><b class="amt">${cfg.open.a<0?'−':''}${fmt(Math.abs(cfg.open.a))} zł</b></div>
+<div class="row" style="margin-top:4px"><span class="muted">Saldo według aplikacji dziś</span><b class="amt">${(()=>{const v=carryBefore(addDays(today(),1));return(v<0?'−':'')+fmt(Math.abs(v))})()} zł</b></div>`:'<p class="faint" style="margin-top:0">Nie ustawiono – saldo liczy się od zera od pierwszego wpisu.</p>'}
+<div class="grid2" style="margin-top:10px"><input id="opa" inputmode="decimal" placeholder="Stan z PKO, np. 2450,15"><input id="opd" type="date" value="${today()}"></div>
+<button class="primary" style="width:100%;margin-top:8px" onclick="setOpen()">${cfg.open?'Ustaw nowy stan':'Ustaw stan konta'}</button>${cfg.open?'<button class="small del" style="margin-top:8px" onclick="clearOpen()">Usuń ustawiony stan</button>':''}
+<div class="faint" style="margin-top:6px">Wpisz saldo z aplikacji PKO. Wcześniej dodaj wszystkie płatności z tego dnia, które bank już pokazuje – stan obejmuje cały ten dzień. Od tej kwoty saldo przechodzi z okresu na okres, także na minusie.</div></div>
 <div class="card"><h2>Okres rozliczeniowy</h2><div class="seg" style="margin:0">${[['pay','Od wypłaty do wypłaty'],['cal','Kalendarzowy']].map(([k,l])=>`<button class="${(cfg.per||'pay')===k?'on':''}" onclick="setPer('${k}')">${l}</button>`).join('')}</div>
 ${cfg.per!=='cal'?`<label class="muted" style="display:block;margin-top:10px">Nowy okres zaczyna się w dniu pierwszej wpłaty w miesiącu z kategorii:</label><select onchange="setPerCat(this.value)">${perCat()?'':'<option value="" selected>— wybierz kategorię —</option>'}${CATS.filter(c=>c.id!=='dodatek').map(c=>`<option value="${c.id}" ${perCat()===c.id?'selected':''}>${c.e} ${esc(c.n)}</option>`).join('')}</select>
 <div class="faint" style="margin-top:6px">${(()=>{const r=perRange(curKey());return r.cal?(perCat()?'Brak jeszcze wpłaty z tej kategorii – do tego czasu liczy się miesiąc kalendarzowy.':'Nie znaleziono kategorii „PODSTAWA” – wybierz ją powyżej. Do tego czasu liczy się miesiąc kalendarzowy.'):'Bieżący okres: '+dmy(r.from)+' – dziś. Wydatki z dnia wypłaty liczą się już do nowego okresu.'})()}</div>`:''}</div>
@@ -889,6 +902,9 @@ try{const out=await bioPrf(b.id,b.salt),k=await prfKey(out),blob=b64d(b.w);const
 if(!sameBuf(b64d(pt.raw),K.raw))throw new Error('Odcisk palca nie pasuje – użyj hasła.');softDone()}
 catch(e){if(err)err.textContent=e.name==='NotAllowedError'?'':(e.message==='noprf'?'Odcisk palca nie zadziałał – użyj hasła.':e.message)}}
 
+function setOpen(){const v=String(document.getElementById('opa').value||'').replace(/\s/g,'').replace(',','.').replace(/[−–]/g,'-'),a=Math.round(parseFloat(v)*100)/100,d=document.getElementById('opd').value||today();
+if(!isFinite(a)){toast('Wpisz kwotę z PKO');return}cfg.open={a,d};saveCfg();render();toast('Ustawiono stan konta')}
+function clearOpen(){cfg.open=null;saveCfg();render();toast('Usunięto stan konta')}
 function setPer(k){cfg.per=k;saveCfg();month=curKey();anPreset('month');render()}
 function setPerCat(c){cfg.perCat=c;saveCfg();month=curKey();anPreset('month');render()}
 
@@ -1000,7 +1016,7 @@ if(!go){el.style.top='-50px';return}el.textContent='↻ Odświeżam…';el.style
 
 if('serviceWorker' in navigator&&!window.DEMO_API&&!window.google?.script?.run&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 /* ===== informacja o nowej wersji (GitHub Pages) ===== */
-const APP_VER='2026-12-09d';
+const APP_VER='2026-12-10a';
 let verShown=false;
 async function checkVersion(){if(window.DEMO_API||window.google?.script?.run||verShown||location.protocol!=='https:')return;try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APP_VER='([^']+)'/);
 if(m&&m[1]!==APP_VER){verShown=true;const d=document.createElement('div');d.className='undo';d.style.bottom='auto';d.style.top='calc(10px + env(safe-area-inset-top))';d.innerHTML='<span>Dostępna nowa wersja aplikacji</span><button>Odśwież</button>';d.querySelector('button').onclick=()=>{saveSess();location.reload()};document.body.appendChild(d)}}catch(e){}}
